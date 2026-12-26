@@ -19,7 +19,7 @@
   try {
     var choice = JSON.parse(read('digit-lab-theme') || 'null');
     if (choice && (choice.theme === 'dark' || choice.theme === 'light') && choice.until > now.getTime()) theme = choice.theme;
-  } catch (error) { /* not our record: the clock decides */ }
+  } catch (error) { /* reason: not our record, so the clock decides */ }
   root.dataset.theme = theme;
   if (read('ai-engineers-projector') === '1') root.classList.add('large');
   // A page taken from the memory of the browser may be older than the models saved since.

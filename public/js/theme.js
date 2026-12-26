@@ -23,8 +23,7 @@ export function themeNow(now, saved) {
   try {
     const choice = JSON.parse(saved ?? 'null');
     if (['light', 'dark'].includes(choice?.theme) && choice.until > now.getTime()) return choice.theme;
-  } catch {
-    // Not our record: the clock decides.
+  } catch { // reason: not our record, so the clock decides
   }
   return themeByClock(now);
 }

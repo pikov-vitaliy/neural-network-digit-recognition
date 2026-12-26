@@ -11,8 +11,7 @@ export function openStorage(name) {
 export function lookUp(storage, key) {
   try {
     if (storage) return { known: true, value: storage.getItem(key) };
-  } catch {
-    // The caller learns from `known` that the storage did not answer.
+  } catch { // reason: the caller learns from `known` that the storage did not answer
   }
   return { known: false, value: null };
 }
