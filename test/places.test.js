@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const { placeCnn, spreadLabels } = await import('../public/js/cnn-view.js');
+const { placeNetwork } = await import('../public/js/network-view.js');
 
 const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1e-6, `${message}: ${actual}, expected ${expected}`);
 
@@ -68,5 +69,27 @@ for (const [name, width, rows] of [['a phone', 16, null], ['a tablet', 24, null]
       }
     }
     near(place.flat.step * 256, place.flat.h, 'the row of 256 numbers');
+  });
+}
+
+/* The fully connected network */
+
+for (const [name, width, height, rows] of [['a phone', 18, 34, null], ['a wide page', 40, 21, null], ['next to the rows of the answer', 31, 21, Array.from({ length: 10 }, (_, row) => 100 + row * 30)]]) {
+  test(`a line enters a neuron at its near edge and leaves behind the bar of its signal: ${name}`, () => {
+    const unit = 20;
+    const { flow, nodes, ownAnswers } = placeNetwork({ width: width * unit, height: height * unit, unit, rows });
+    assert.deepEqual([flow, ownAnswers], [name === 'a phone' ? 'y' : 'x', !rows]);
+    const [start, size, along] = flow === 'x' ? ['x', 'w', 0] : ['y', 'h', 1];
+    let seen = 0;
+    for (const layer of [1, 2]) {
+      for (const item of nodes[layer]) {
+        near(item.in[along], item[start], 'the near edge');
+        near(item.out[along], item.bar[start] + item.bar[size], 'the end of the bar');
+        assert.ok(item.out[along] > item[start] + item[size], 'the bar is behind the picture');
+        for (const next of nodes[layer + 1]) assert.ok(next.in[along] > item.out[along], 'the next layer is further on');
+        seen += 1;
+      }
+    }
+    assert.equal(seen, 28);
   });
 }

@@ -1,4 +1,4 @@
-import { fixed, precise } from './format.js';
+import { fixed, precise, significant } from './format.js';
 import { byId, write } from './dom.js';
 import { readColors } from './stage-canvas.js';
 
@@ -9,11 +9,12 @@ const SMALLEST_FULL = 2 ** -1022;
 
 /**
  * The loss is worked out from the sums. The probability of the picture is rounded and may be 0 there, so it is taken back
- * from the loss, unless so few of its digits are left that its logarithm would be another number.
+ * from the loss, unless so few of its digits are left that its logarithm would be another number. Seven digits of it give
+ * the six decimal places of the loss.
  */
 export function lossFormula(loss) {
   const share = Math.exp(-loss);
-  return share < SMALLEST_FULL ? `L = ln(Σ exp(z)) − z = ${fixed(loss, 6)}` : `L = −ln(p) = −ln(${precise(share, 6)}) = ${fixed(loss, 6)}`;
+  return share < SMALLEST_FULL ? `L = ln(Σ exp(z)) − z = ${fixed(loss, 6)}` : `L = −ln(p) = −ln(${significant(share, 7)}) = ${fixed(loss, 6)}`;
 }
 
 /** One training step taken apart. The step is computed first and is applied only at the end, if the teacher wants it. */

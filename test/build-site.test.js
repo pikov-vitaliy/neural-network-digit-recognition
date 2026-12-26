@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { basename, dirname, join, parse, relative } from 'node:path';
 import { copyProject, fillGaps, put, runBroken, runScript, snapshot, temporaryFolder } from './support/project-copy.js';
 
@@ -29,10 +30,16 @@ function expectedSite(project) {
 }
 const fileCount = (files) => Object.values(files).filter((body) => body !== null).length;
 
+/** A list as a build leaves it. */
+const listOf = (files, more = {}) => JSON.stringify({ lab: 'neural-network-digit-recognition', format: 1, files, ...more });
+
 /** The files of a site and, apart from them, the list the build has left there. It has to name these very files. */
 function readSite(site) {
-  const { 'site-files.json': list, ...files } = snapshot(site);
-  return { files, list: list === undefined ? null : JSON.parse(Buffer.from(list, 'base64').toString('utf8')).sort() };
+  const { 'site-files.json': body, ...files } = snapshot(site);
+  if (body === undefined) return { files, list: null, pending: [] };
+  const { lab, format, files: list, pending = {}, ...more } = JSON.parse(Buffer.from(body, 'base64').toString('utf8'));
+  assert.deepEqual([lab, format, more], ['neural-network-digit-recognition', 1, {}]);
+  return { files, list: list.sort(), pending: Object.keys(pending).sort() };
 }
 const namesOf = (files) => Object.keys(files).filter((name) => files[name] !== null).sort();
 
@@ -41,9 +48,9 @@ test('the site is public/ with the shared modules, whole and byte for byte', (t)
   const site = join(base, 'new', 'site');
   const { status, stdout, stderr } = build(site);
   assert.deepEqual([status, stderr], [0, '']);
-  const { files, list } = readSite(site);
+  const { files, list, pending } = readSite(site);
   assert.deepEqual(files, expectedSite(project));
-  assert.deepEqual(list, namesOf(files));
+  assert.deepEqual([list, pending], [namesOf(files), []]);
   assert.deepEqual(readdirSync(join(base, 'new')), ['site'], 'the temporary folder is gone');
   for (const name of [...NEEDED, 'shared/neural-network.js', 'shared/cnn-network.js', 'fonts/golos-text.woff2', 'samples/digit-9-09.png']) assert.ok(files[name], name);
   assert.ok(stdout.includes(`${site} (${fileCount(files)} files)`), stdout);
@@ -80,7 +87,7 @@ test('a new version removes the files the lab has given up and touches nothing e
   assert.deepEqual(readdirSync(base).sort(), ['project', 'site'], 'the temporary folder is gone');
 
   assert.equal(build(site).status, 0);
-  assert.deepEqual(readSite(site), { files, list }, 'the second build gives the same');
+  assert.deepEqual(readSite(site), { files, list, pending: [] }, 'the second build gives the same');
 });
 
 test('every file of 1.1.0 is known by name', (t) => {
@@ -130,7 +137,8 @@ test('from 2.0 on the list of the earlier build tells its files from those of th
   // 1.1.0 had a cnn.css too, but this one has come after 2.0.
   put(site, { 'cnn.css': 'mine' });
   put(base, { 'outside.txt': 'mine' });
-  put(site, { 'site-files.json': JSON.stringify([...readSite(site).list, '../outside.txt', 'never/was/here.js']) });
+  const sum = createHash('sha256').update('mine').digest('hex');
+  put(site, { 'site-files.json': listOf([...readSite(site).list, '../outside.txt', 'never/was/here.js'], { pending: { '../outside.txt': sum } }) });
   assert.equal(build(site).status, 0);
   const { files, list } = readSite(site);
   assert.deepEqual(files, { ...expectedSite(project), ...encoded({ 'cnn.css': 'mine' }) });
@@ -149,7 +157,15 @@ test('from 2.0 on the list of the earlier build tells its files from those of th
 test('a damaged list of the earlier build is refused, and the site stays', (t) => {
   const { base, build } = openProject(t);
   const site = join(base, 'site');
-  for (const [body, reason] of [['["index.html"', /^Cannot read the list of the earlier build: .*site-files\.json \(/], ['{}', /^This is not a list of the earlier build: .*site-files\.json/], ['["index.html", 5]', /^This is not a list/]]) {
+  const mine = ['index.html', 'js/app.js'];
+  const cases = [
+    [listOf(mine).slice(0, -1), /^Cannot read the list of the earlier build: .*site-files\.json \(/],
+    // Another program may keep a list of the same name, and its files are not ours to replace.
+    ...['{}', 'null', '5', JSON.stringify(mine), JSON.stringify({ files: mine }), listOf(mine, { lab: 'another-site' }), listOf(mine, { format: 2 }),
+      listOf(['index.html', 5]), listOf({ 0: 'index.html' }), listOf(mine, { pending: null }), listOf(mine, { pending: { 'js/app.js': 5 } })]
+      .map((body) => [body, /^This is not a list of the earlier build: .*site-files\.json/]),
+  ];
+  for (const [body, reason] of cases) {
     rmSync(site, { recursive: true, force: true });
     put(site, { ...EARLIER, 'site-files.json': body });
     const before = snapshot(base);
@@ -158,6 +174,66 @@ test('a damaged list of the earlier build is refused, and the site stays', (t) =
     assert.match(stderr, reason);
     assert.deepEqual(snapshot(base), before);
   }
+});
+
+/** Most disks of Windows and macOS take RU/Index.HTML for ru/index.html. The jobs of the CI run on disks of both kinds. */
+const caseMatters = (base) => !existsSync(join(base, 'PROJECT'));
+
+test('where the case of letters matters two names are two files', (t) => {
+  const { base, project, build } = openProject(t);
+  if (!caseMatters(base)) return t.skip('reason: this disk takes the names for one');
+  const site = join(base, 'site');
+  put(project, { 'public/js/Renamed.js': 'one version' });
+  assert.equal(build(site).status, 0);
+  rmSync(join(project, 'public', 'js', 'Renamed.js'));
+  put(project, { 'public/js/renamed.js': 'next version' });
+  put(site, { 'js/renamed.js': 'mine' });
+  const before = snapshot(base);
+  const { status, stderr } = build(site);
+  assert.equal(status, 1);
+  assert.match(stderr, /is not from an earlier build: js\/renamed\.js\. Nothing was changed/);
+  assert.deepEqual(snapshot(base), before);
+  rmSync(join(site, 'js', 'renamed.js'));
+  put(site, { 'JS/note.txt': 'mine' });
+  assert.equal(build(site).status, 0);
+  assert.deepEqual(readSite(site).files, { ...expectedSite(project), 'JS/': null, ...encoded({ 'JS/note.txt': 'mine' }) });
+
+  // 1.1.0 had a file of this name. Now it is a folder, and the file beside it is another one.
+  rmSync(site, { recursive: true });
+  const owner = { 'cnn.css/note.txt': 'mine', 'CNN.CSS': 'mine' };
+  put(site, { ...EARLIER, ...owner });
+  assert.equal(build(site).status, 0);
+  assert.deepEqual(readSite(site).files, { ...expectedSite(project), 'cnn.css/': null, ...encoded(owner) });
+});
+
+test('where the case of letters means nothing a place is the same in any case', (t) => {
+  const { base, project, build } = openProject(t);
+  if (caseMatters(base)) return t.skip('reason: this disk tells the names apart');
+  const site = join(base, 'site');
+  put(site, { ...EARLIER, 'RU/Index.HTML': 'mine' });
+  let before = snapshot(base);
+  const refused = build(site);
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /is not from an earlier build: RU\/Index\.HTML\. Nothing was changed/);
+  assert.deepEqual(snapshot(base), before);
+
+  rmSync(site, { recursive: true });
+  put(site, { ...EARLIER, 'Site-Files.JSON': '["js/app.js"]' });
+  before = snapshot(base);
+  assert.match(build(site).stderr, /^This is not a list of the earlier build/);
+  assert.deepEqual(snapshot(base), before);
+
+  // The owner has a folder of that name already, and our files go into it. They are ours the next time too.
+  rmSync(site, { recursive: true });
+  put(site, { ...EARLIER, 'RU/notes.txt': 'mine' });
+  put(project, { 'public/js/Renamed.js': 'one version' });
+  assert.equal(build(site).status, 0);
+  assert.deepEqual([build(site).status, readFileSync(join(site, 'ru', 'notes.txt'), 'utf8')], [0, 'mine']);
+  // A file that has only changed the case of its name is not one the lab has given up.
+  rmSync(join(project, 'public', 'js', 'Renamed.js'));
+  put(project, { 'public/js/renamed.js': 'next version' });
+  assert.equal(build(site).status, 0);
+  assert.equal(readFileSync(join(site, 'js', 'renamed.js'), 'utf8'), 'next version');
 });
 
 test('a folder with nothing but the settings of the host is accepted', (t) => {
@@ -282,7 +358,7 @@ test('a build broken off in the middle names the file and what to do; the next o
       assert.ok([whole[path], owner[path], encoded(files)[path]].includes(body), `${name}: ${path} is neither old nor new`);
     }
     assert.equal(build(site).status, 0, name);
-    assert.deepEqual(readSite(site), { files: { ...whole, ...owner }, list: namesOf(whole) }, name);
+    assert.deepEqual(readSite(site), { files: { ...whole, ...owner }, list: namesOf(whole), pending: [] }, name);
   }
 });
 
@@ -301,20 +377,48 @@ test('after a break-off the next version of the lab still knows the files of bot
   assert.deepEqual(readSite(site).files, expectedSite(project));
 });
 
+test('a break-off gives no right to the places the build has not reached', (t) => {
+  const { base, project, build, buildBroken } = openProject(t);
+  const site = join(base, 'site');
+  put(site, { ...EARLIER, 'styles.css': 'old' });
+  assert.equal(buildBroken({ call: 'renameSync', file: 'js/dom.js' }, site).status, 1);
+  const { files, list, pending } = readSite(site);
+  assert.deepEqual(list, [...Object.keys(EARLIER), 'styles.css'].sort(), 'by name only the files of the earlier build');
+  assert.ok(pending.includes('ru/index.html') && pending.includes('js/dom.js') && !('js/dom.js' in files));
+
+  put(site, { 'js/dom.js': 'mine', 'about.html': 'mine' });
+  const before = snapshot(base);
+  const { status, stderr } = build(site);
+  assert.equal(status, 1);
+  assert.match(stderr, /is not from an earlier build: js\/dom\.js\. Nothing was changed/);
+  assert.deepEqual(snapshot(base), before);
+  rmSync(join(site, 'js', 'dom.js'));
+  assert.equal(build(site).status, 0);
+  assert.deepEqual(readSite(site).files, { ...expectedSite(project), ...encoded({ 'about.html': 'mine' }) });
+});
+
 test('a first build broken off is not a licence to overwrite what the owner has put there since', (t) => {
-  const { base, build, buildBroken } = openProject(t);
+  const { base, project, build, buildBroken } = openProject(t);
   const site = join(base, 'site');
   mkdirSync(site);
-  for (const files of [{ 'index.html': 'mine' }, { 'about.html': 'mine', 'index.html': 'mine' }, { constructor: 'mine' }]) {
+  for (const files of [{ 'index.html': 'mine' }, { 'about.html': 'mine', 'index.html': 'mine' }]) {
     rmSync(site, { recursive: true });
     assert.equal(buildBroken({ call: 'renameSync', file: 'js/app.js' }, site).status, 1);
     put(site, files);
     const before = snapshot(base);
     const { status, stderr } = build(site);
     assert.equal(status, 1);
-    assert.match(stderr, /^The output folder is not empty and holds no earlier build of the lab/);
+    assert.match(stderr, /is not from an earlier build: index\.html\. Nothing was changed/);
     assert.deepEqual(snapshot(base), before);
   }
+  // By then the three files that give away 1.1.0 are there, but nothing of 1.1.0 is. Its cnn.css is a file of the owner.
+  rmSync(site, { recursive: true });
+  assert.equal(buildBroken({ call: 'renameSync', file: 'site-files.json', after: 1 }, site).status, 1);
+  const { files } = readSite(site);
+  for (const name of Object.keys(EARLIER)) assert.ok(files[name], name);
+  put(site, { 'cnn.css': 'mine', constructor: 'mine' });
+  assert.equal(build(site).status, 0);
+  assert.deepEqual(readSite(site).files, { ...expectedSite(project), ...encoded({ 'cnn.css': 'mine', constructor: 'mine' }) });
 });
 
 test('a temporary folder that cannot be removed is named, the site is ready all the same', (t) => {

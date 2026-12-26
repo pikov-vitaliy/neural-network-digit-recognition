@@ -7,7 +7,6 @@ const { Announcer, Notice } = await import('../public/js/messages.js');
 const { enable, press, pressOnce, reveal, show } = await import('../public/js/dom.js');
 const { TeachPanel } = await import('../public/js/teach-panel.js');
 const { lossFormula } = await import('../public/js/teacher-view.js');
-const { precise } = await import('../public/js/format.js');
 
 const event = (type, fields = {}) => Object.assign(new Event(type, { cancelable: true }), fields);
 
@@ -243,8 +242,16 @@ test('the page says why there is nothing to teach', (t) => {
 
 test('the loss is shown as −ln(p) only while the logarithm of the shown p gives this loss', () => {
   assert.equal(lossFormula(0), 'L = −ln(p) = −ln(1.000000) = 0.000000');
-  assert.equal(lossFormula(1.7), `L = −ln(p) = −ln(${precise(Math.exp(-1.7), 6)}) = 1.700000`);
+  assert.equal(lossFormula(1.7), 'L = −ln(p) = −ln(0.1826835) = 1.700000');
   // The smallest number with all its digits is e^−708.396; from there on they go one by one, and at 745.2 it is 0.
-  assert.equal(lossFormula(708), 'L = −ln(p) = −ln(3.308e−308) = 708.000000');
+  assert.equal(lossFormula(708), 'L = −ln(p) = −ln(3.307553e−308) = 708.000000');
+  // What stands in the line is what a reader gets on a calculator.
+  let lines = 0;
+  for (let loss = 0; loss < 708; loss += 0.0917) {
+    const [, shown, result] = /^L = −ln\(p\) = −ln\((.+)\) = (.+)$/.exec(lossFormula(loss).replaceAll('e−', 'e-'));
+    assert.ok(Math.abs(-Math.log(Number(shown)) - Number(result)) <= 1.1e-6, `${shown}: ${-Math.log(Number(shown))}, not ${result}`);
+    lines += 1;
+  }
+  assert.ok(lines > 7000);
   for (const loss of [709, 745, 746, 1e6]) assert.equal(lossFormula(loss), `L = ln(Σ exp(z)) − z = ${loss}.000000`);
 });

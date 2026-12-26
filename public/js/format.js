@@ -20,3 +20,8 @@ export function precise(value, digits = 6) {
   if (Number.isFinite(value) && value !== 0 && Math.abs(value) < 10 ** -digits * 5) return localize(value.toExponential(3));
   return fixed(value, digits);
 }
+
+/** For a number the reader is going to calculate with: a fixed count of digits that mean something, however small it is. */
+export function significant(value, digits) {
+  return Number.isFinite(value) ? localize(value.toPrecision(digits)) : NOTHING;
+}

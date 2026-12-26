@@ -433,7 +433,7 @@ function bindSheet() {
   });
   const files = byId('file');
   files.addEventListener('change', () => {
-    if (files.files[0]) input.load(files.files[0]);
+    if (files.files[0]) openPicture(files.files[0]);
     files.value = '';
   });
   const sheet = byId('sheet');
@@ -447,12 +447,12 @@ function bindSheet() {
   sheet.addEventListener('drop', (event) => {
     event.preventDefault();
     sheet.classList.remove('drop');
-    if (event.dataTransfer.files[0]) input.load(event.dataTransfer.files[0]);
+    if (event.dataTransfer.files[0]) openPicture(event.dataTransfer.files[0]);
   });
   const typing = () => document.querySelector('dialog[open]') || document.activeElement?.matches('input:not([type="radio"], [type="checkbox"]), select');
   document.addEventListener('paste', (event) => {
     const file = event.clipboardData?.files[0];
-    if (file && !typing()) input.load(file);
+    if (file && !typing()) openPicture(file);
   });
   document.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.code === 'KeyZ' && !typing()) {
@@ -531,6 +531,18 @@ bindView();
 bindModel();
 bindDialogs();
 
+/** The example a page begins with. The reader may have drawn something or chosen a picture while the examples were on their way. */
+function showFirst() {
+  if (restored || !samples.length || input.reading || input.version !== untouched || input.setState(view?.sheet, samples)) return;
+  input.showSample(samples.find(({ label, split }) => label === FIRST_DIGIT && split === 'train'), { keep: false });
+}
+
+/** A picture that cannot be read leaves the sheet as it was. If nothing has been there yet, the first example is still due. */
+async function openPicture(file) {
+  await input.load(file);
+  showFirst();
+}
+
 let outdated = false;
 addEventListener('pageshow', ({ persisted }) => { outdated ||= persisted; });
 addEventListener('pagehide', () => {
@@ -553,10 +565,7 @@ try {
   samples = await loadDataset();
   for (const item of Object.values(sessions)) item.setSamples(samples);
   gallery.fill(samples);
-  // The reader may have drawn something or chosen a picture while the examples were on their way.
-  if (!restored && !input.loading && input.version === untouched && !input.setState(view?.sheet, samples)) {
-    input.showSample(samples.find(({ label, split }) => label === FIRST_DIGIT && split === 'train'), { keep: false });
-  }
+  showFirst();
 } catch (error) {
   // Without the examples there is nothing to train on, but a drawing can still be read.
   notice.show(errorText(error));

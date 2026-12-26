@@ -8,7 +8,7 @@ import { IMAGE_SIZE as GRID, normalizePixels } from './image.js';
 const LUMA = [0.2126, 0.7152, 0.0722];
 const LEAST_CONTRAST = 0.08;
 const LONGEST = 12;
-/** Share of the picture. A smaller piece beside a table is a speck. The contrast needs more: 0.0005 of the picture in ink. */
+/** Share of the picture. A smaller piece beside a table is a speck. */
 const SMALLEST_DIGIT = 0.0002;
 
 /** Brightness from 0 to 1. Transparent areas get the background that the visible part contrasts with. */
@@ -255,6 +255,7 @@ function inkOf(gray, width, height, mayBeSheet) {
     return base + tiltX * (x / width - 0.5) + tiltY * ((index - x) / width / height - 0.5);
   });
   const difference = calm.map((value, index) => value - sheet[index]);
+  // The very last points are left out: a few of them say nothing about the ink. They are counted after smoothing, which makes a thin stroke wider.
   const darkest = -quantile(difference, 0.0005);
   const lightest = quantile(difference, 0.9995);
   // Decided before the contrast is stretched: a blank sheet must stay blank.

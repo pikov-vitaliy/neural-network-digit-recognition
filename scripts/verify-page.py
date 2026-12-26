@@ -199,6 +199,16 @@ def fetch(address):
         raise CannotCheck(f"{address} does not answer: {error}") from error
 
 
+def status_of(address):
+    try:
+        with urllib.request.urlopen(address, timeout=10) as response:
+            return response.status
+    except urllib.error.HTTPError as error:
+        return error.code
+    except (urllib.error.URLError, OSError) as error:
+        raise CannotCheck(f"{address} does not answer: {error}") from error
+
+
 def read_json(path):
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -985,6 +995,27 @@ def late_examples(lab):
     now = wait(page, lambda: (lambda state: state if "seven.png" in state["sheet"] else None)(look(page)), "the picture on the sheet")
     check(now["digit"] is not None and not now["notice"], "the picture gets its answer", now["digit"])
 
+    # A file that turns out to be no picture leaves the sheet to the first example, whichever of the two is late.
+    for late in ("the file", "the examples"):
+        page = lab.page()
+        waiting = []
+        page.route("**/samples/manifest.json", lambda route: waiting.append(route))
+        if late == "the file":
+            page.add_init_script("""const decode = window.createImageBitmap;
+              window.createImageBitmap = async (...values) => { await new Promise((done) => { window.decodeNow = done; }); return decode(...values); };""")
+        page.goto(URL + "/")
+        wait(page, lambda: waiting, "the request for the examples")
+        give_picture(page, b"not a picture", "broken.png")
+        if late == "the examples":
+            wait(page, lambda: look(page)["notice"], "a message about the file")
+        waiting[0].continue_()
+        ready(page)
+        if late == "the file":
+            equal(look(page)["sheet"], "The sheet is empty", "the sheet still waits for the picture")
+            page.evaluate("() => window.decodeNow()")
+        now = wait(page, lambda: (lambda state: state if state["digit"] is not None else None)(look(page)), "the first example")
+        equal((now["sheet"], bool(now["notice"])), ("Training example, digit 5", True), f"{late} came last: the first example is on the sheet, and the message stays")
+
 
 CONFLICT = "The browser holds another model of this network, saved in another tab. The one on this page is not saved."
 
@@ -1088,6 +1119,105 @@ def keys_only(lab):
     page.keyboard.press("Tab")
     now = look(page)["focus"]
     check(now.startswith("example-"), "Tab leaves the sheet", now)
+
+
+def gallery(lab):
+    """The window with all examples: the twenty held-out ones are marked, the filter tells them apart, the arrows stay inside."""
+    page = lab.open()
+    known = json.loads(fetch(URL + "/samples/manifest.json"))["samples"]
+    held_out = sorted(sample["id"] for sample in known if sample["split"] == "validation")
+    equal((len(known), len(held_out)), (100, 20), "the lab has 100 examples, 20 of them held out")
+    page.click("#gallery-open")
+    marked = """() => [...document.querySelectorAll('#gallery-grid button')].filter((button) => button.offsetParent)
+      .map((button) => ({ id: button.dataset.id, held: button.classList.contains('held'), says: button.getAttribute('aria-label') }))"""
+    shown = page.evaluate(marked)
+    equal(len(shown), 100, "all of them are shown")
+    equal(sorted(item["id"] for item in shown if item["held"]), held_out, "the marked ones are the held-out ones")
+    equal(sorted(item["id"] for item in shown if "held-out" in item["says"]), held_out, "a screen reader hears the same")
+    for value, expected in (("validation", held_out), ("train", sorted(sample["id"] for sample in known if sample["split"] == "train"))):
+        page.select_option("#gallery-filter", value)
+        equal(sorted(item["id"] for item in page.evaluate(marked)), expected, f"the filter leaves only {value}")
+    page.select_option("#gallery-filter", "all")
+    first, second, last = known[0]["id"], known[1]["id"], known[-1]["id"]
+    page.focus(f"#gallery-grid [data-id='{first}']")
+    for key, expected in (("ArrowLeft", first), ("ArrowUp", first), ("ArrowRight", second), ("Home", first), ("End", last), ("ArrowRight", last), ("ArrowDown", last)):
+        page.keyboard.press(key)
+        equal(page.evaluate("() => document.activeElement.dataset.id"), expected, f"{key} leads to {expected}")
+
+
+def neuron_map(lab):
+    """The small map of a first-layer neuron shows what its switch says: the weights of all pixels or only what the drawn ones add."""
+    page = lab.open(trained=True)
+    page.select_option("#neuron-picker", "1:0")
+    painted = """() => {
+      const canvas = document.createElement('canvas');
+      const map = document.getElementById('neuron-map');
+      [canvas.width, canvas.height] = [map.width, map.height];
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      context.drawImage(map, 0, 0);
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+      const at = (x, y) => data[(Math.floor(y) * canvas.width + Math.floor(x)) * 4 + 3];
+      const [w, h] = [canvas.width / 16, canvas.height / 16];
+      const cells = [];
+      for (let row = 0; row < 16; row += 1) for (let column = 0; column < 16; column += 1) cells.push(at((column + 0.5) * w, (row + 0.5) * h) > 0);
+      return cells;
+    }"""
+    drawn = page.evaluate("""async () => {
+      const { prepareGalleryPixels } = await import('/shared/image.js');
+      const { samples } = await (await fetch('/samples/manifest.json')).json();
+      const first = samples.find(({ label, split }) => label === 5 && split === 'train');
+      return [...prepareGalleryPixels(Uint8Array.from(atob(first.pixels), (c) => c.charCodeAt(0)))].map((value) => value > 0);
+    }""")
+    check(20 < sum(drawn) < 200, "the example has both drawn and empty pixels", sum(drawn))
+    settle(page)
+    adds = page.evaluate(painted)
+    strays = [index for index, value in enumerate(adds) if value and not drawn[index]]
+    equal((page.get_attribute("#values-addend", "aria-pressed"), strays), ("true", []), "an empty pixel adds nothing")
+    check(sum(adds) > sum(drawn) / 2, "the drawn ones add something", sum(adds))
+    page.click("#values-weight")
+    settle(page)
+    weights = page.evaluate(painted)
+    check(sum(weights) > 200 and sum(weights) > sum(adds), "every pixel has a weight, drawn or not", (sum(weights), sum(adds)))
+
+
+def answer_lines(lab):
+    """The lines that build the answer end beside the row of the digit the network names, in both networks."""
+    for kind in KEYS:
+        context = lab.context(1440, 1000, reduced_motion="reduce")
+        # The lines are drawn on a layer as large as the picture, so their place is taken as a share of its width and height.
+        context.add_init_script("""(() => {
+          let frame = 0;
+          const count = () => { frame += 1; requestAnimationFrame(count); };
+          requestAnimationFrame(count);
+          const lines = window.drawnLines = [];
+          const { bezierCurveTo } = CanvasRenderingContext2D.prototype;
+          CanvasRenderingContext2D.prototype.bezierCurveTo = function (...at) {
+            const end = this.getTransform().transformPoint(new DOMPoint(at[4], at[5]));
+            // Only the picture on the screen counts: the last one drawn.
+            if (lines[0]?.frame !== frame) lines.length = 0;
+            lines.push({ frame, x: end.x / this.canvas.width, y: end.y / this.canvas.height });
+            return bezierCurveTo.apply(this, at);
+          };
+        })()""")
+        page = lab.open("/", context, trained=True)
+        if kind == "cnn":
+            page.click("#tab-cnn")
+        named = set()
+        for digit in (3, 8, 0):
+            page.evaluate("() => scrollTo(0, 0)")
+            page.click(f"#example-{digit}")
+            settle(page)
+            page.wait_for_timeout(200)
+            found = page.evaluate("""() => {
+              const frame = [...document.querySelectorAll('#network-canvas, #cnn-canvas')].find((canvas) => canvas.offsetParent).getBoundingClientRect();
+              const right = Math.max(...window.drawnLines.map(({ x }) => x));
+              const ends = window.drawnLines.filter(({ x }) => Math.abs(x - right) < 0.002).map(({ y }) => frame.top + y * frame.height);
+              const row = document.querySelector('#answer-rows .winner').getBoundingClientRect();
+              return { lines: ends.length, stray: ends.filter((y) => y < row.top || y > row.bottom).length };
+            }""")
+            named.add(look(page)["digit"])
+            check(found["lines"] >= 5 and found["stray"] == 0, f"{kind}: every line of the answer for a {digit} ends at the row of the named digit", found)
+        check(len(named) > 1, f"{kind}: the examples have led to different rows", named)
 
 
 def first_steps(lab):
@@ -1469,11 +1599,8 @@ def links(lab):
             there = not anchor or f' id="{anchor}"'.encode() in contents[target]
             check(there and contents[target], f"{path}: the link leads to a page and a section that are there", address)
     check(checked > 40, "there were links to look at", checked)
-    try:
-        fetch(URL + "/no-such-page.html")
-        check(False, "a page that is not there does not open")
-    except CannotCheck:
-        check(True, "a page that is not there does not open")
+    # Another trouble of the server is not an answer to this question.
+    equal(status_of(URL + "/no-such-page.html"), 404, "a page that is not there is answered with 404")
 
 
 SCENARIOS = {
@@ -1481,7 +1608,7 @@ SCENARIOS = {
     "pictures": pictures, "refused-pictures": refused_pictures, "live-answer": live_answer, "upgrade": upgrade, "old-files": old_files,
     "refused-files": refused_files, "stop-training": stop_training, "stop-inside-epoch": stop_inside_epoch, "quick-restart": quick_restart, "reset": reset, "no-storage": no_storage,
     "no-examples": no_examples, "late-examples": late_examples,
-    "two-tabs": two_tabs, "keys-only": keys_only, "first-steps": first_steps, "paper-and-contrast": paper_and_contrast,
+    "two-tabs": two_tabs, "keys-only": keys_only, "gallery": gallery, "answer-lines": answer_lines, "neuron-map": neuron_map, "first-steps": first_steps, "paper-and-contrast": paper_and_contrast,
     "layout": layout, "zoom": zoom, "language-of-texts": language_of_texts, "guide": guide, "links": links,
 }
 

@@ -5,6 +5,7 @@
 // The folder is either inside dist/ of the project or outside the project. Sources and links are refused.
 // The files of the owner stay, also those inside our folders: only files an earlier build has put there are replaced
 // or removed. An owner's file where the site needs its own stops the build before anything has changed.
+import { createHash } from 'node:crypto';
 import {
   copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync,
 } from 'node:fs';
@@ -13,6 +14,8 @@ import { fileURLToPath } from 'node:url';
 
 /** Every build leaves the list of its files here, so the next one knows which files are its own. */
 const LIST = 'site-files.json';
+/** Another site may have a list of the same name. This one says whose it is. */
+const SIGNATURE = { lab: 'neural-network-digit-recognition', format: 1 };
 /** What 1.1.0 put on a site. It left no list. */
 const FILES_1_1 = [
   'index.html', 'guide.html', 'styles.css', 'guide.css', 'cnn.css', 'cnn-lab.css', 'favicon.svg', 'og-image.jpg', 'guide/cnn.png', 'guide/mlp.png',
@@ -67,6 +70,7 @@ function siteFiles() {
 }
 
 const same = (one, other) => readFileSync(one).equals(readFileSync(other));
+const sumOf = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');
 
 function assertPath(target) {
   const project = canonical(root);
@@ -76,18 +80,38 @@ function assertPath(target) {
   if (target !== (process.platform === 'win32' ? out.toLowerCase() : out)) throw new Error(`The path to the output folder goes through a link: ${out}`);
 }
 
+/**
+ * Tells which of the files that are there now stands in the place of a name. On most disks of Windows and macOS
+ * RU/Index.HTML is the place of ru/index.html, on others it is another file: the disk itself is asked.
+ */
+function finder(present) {
+  const names = new Set(present);
+  const fileAt = (name) => lstatSync(join(out, name), { bigint: true });
+  return (name) => {
+    if (names.has(name) || !existsSync(join(out, name))) return names.has(name) ? name : undefined;
+    const { dev, ino } = fileAt(name);
+    return present.filter((other) => other.toLowerCase() === name.toLowerCase()).find((other) => fileAt(other).ino === ino && fileAt(other).dev === dev);
+  };
+}
+
 /** The files an earlier build has put there, or null when there was none. */
-function earlierFiles(present) {
-  if (!present.includes(LIST)) return MARKS_1_1.every((name) => present.includes(name)) ? FILES_1_1 : null;
+function earlierFiles(at) {
+  if (!at(LIST)) return MARKS_1_1.every(at) ? FILES_1_1 : null;
   const path = join(out, LIST);
-  let names;
+  let list;
   try {
-    names = JSON.parse(readFileSync(path, 'utf8'));
+    list = JSON.parse(readFileSync(path, 'utf8'));
   } catch (cause) {
     throw new Error(`Cannot read the list of the earlier build: ${path} (${cause.message})`, { cause });
   }
-  if (!Array.isArray(names) || !names.every((name) => typeof name === 'string')) throw new Error(`This is not a list of the earlier build: ${path}`);
-  return names;
+  const { lab, format, files, pending = {} } = list ?? {};
+  const areTexts = (values) => values.every((value) => typeof value === 'string');
+  if (lab !== SIGNATURE.lab || format !== SIGNATURE.format || !Array.isArray(files) || !areTexts(files) || !pending || !areTexts(Object.values(pending))) {
+    throw new Error(`This is not a list of the earlier build: ${path}`);
+  }
+  // That build broke off. A file it was only going to put there is its own if it is that very file.
+  const arrived = Object.keys(pending).filter((name) => at(name) && sumOf(join(out, name)) === pending[name]);
+  return [...files, ...arrived];
 }
 
 /** A file on the way to `name`, or a folder in its place. */
@@ -102,25 +126,31 @@ function obstacle(name) {
   return null;
 }
 
-/** Looks at the output folder and changes nothing. Returns the files of the earlier build that are still there. */
+/**
+ * Looks at the output folder and changes nothing. Returns the files of the earlier build that are still there, those of them
+ * the new one does not need, and the files the new one adds.
+ */
 function inspect(site) {
   const target = canonical(out);
   assertPath(target);
-  if (!existsSync(out)) return [];
+  if (!existsSync(out)) return { earlier: [], gone: [], added: Object.keys(site) };
   const present = filesOf(out, 'output folder');
+  const at = finder(present);
   const own = target === canonical(join(root, 'dist', 'site'));
-  const earlier = earlierFiles(present) ?? (own ? FILES_1_1 : null);
-  // A build that broke off may have left some files without a list. They are the very files of the project.
-  const strange = present.filter((name) => name !== LIST && !earlier?.includes(name) && !(Object.hasOwn(site, name) && same(site[name], join(out, name))));
+  const earlier = earlierFiles(at) ?? (own ? FILES_1_1 : null);
+  const ours = new Set((earlier ?? []).map(at).filter(Boolean));
+  const taken = new Map(Object.entries(site).filter(([name]) => at(name)).map(([name, source]) => [at(name), source]));
+  // The very file of the project is in nobody's way.
+  const strange = present.filter((name) => name !== at(LIST) && !ours.has(name) && !(taken.has(name) && same(taken.get(name), join(out, name))));
   if (!earlier && strange.some((name) => !HOST_FILES.includes(name))) {
     throw new Error(`The output folder is not empty and holds no earlier build of the lab: ${out}`);
   }
-  const inTheWay = [...new Set([...strange.filter((name) => !own && Object.hasOwn(site, name)), ...[...Object.keys(site), LIST].map(obstacle).filter(Boolean)])];
+  const inTheWay = [...new Set([...strange.filter((name) => !own && taken.has(name)), ...[...Object.keys(site), LIST].map(obstacle).filter(Boolean)])];
   if (inTheWay.length) throw new Error(`The site needs these places, and what is there now is not from an earlier build: ${inTheWay.join(', ')}. Nothing was changed in ${out}`);
-  return (earlier ?? []).filter((name) => present.includes(name));
+  return { earlier: [...ours], gone: [...ours].filter((name) => !taken.has(name)), added: Object.keys(site).filter((name) => !ours.has(at(name))) };
 }
 
-function build(site, earlier) {
+function build(site, found) {
   const missing = REQUIRED.filter((name) => !existsSync(name.startsWith('shared/') ? join(root, 'src', name) : join(root, 'public', name)));
   if (missing.length) throw new Error(`The project lacks ${missing.join(', ')}. Nothing was changed in ${out}`);
   mkdirSync(dirname(out), { recursive: true });
@@ -128,7 +158,7 @@ function build(site, earlier) {
   const ready = mkdtempSync(`${out}.new-`);
   try {
     prepare(site, ready);
-    putInPlace(Object.keys(site), earlier, ready);
+    putInPlace(Object.keys(site), found, ready);
     console.log(`Static copy: ${out} (${Object.keys(site).length} files)`);
   } finally {
     removeTemporary(ready);
@@ -148,24 +178,23 @@ function prepare(site, ready) {
   }
 }
 
-function putInPlace(names, earlier, ready) {
-  const gone = earlier.filter((name) => !names.includes(name));
+function putInPlace(names, { earlier, gone, added }, ready) {
   const move = (name) => {
     mkdirSync(dirname(join(out, name)), { recursive: true });
     renameSync(join(ready, name), join(out, name));
   };
   const writeList = (list) => {
-    writeFileSync(join(ready, LIST), `${JSON.stringify(list, null, 1)}\n`);
+    writeFileSync(join(ready, LIST), `${JSON.stringify({ ...SIGNATURE, ...list }, null, 1)}\n`);
     move(LIST);
   };
   let name = LIST;
   try {
-    // Should this build break off, the next one has to know the files of both. A first build has nothing to tell from its own files yet.
-    if (earlier.length) writeList([...names, ...gone]);
+    // Should this build break off, the next one has to know the files of both.
+    writeList({ files: earlier, pending: Object.fromEntries(added.map((file) => [file, sumOf(join(ready, file))])) });
     for (name of names) move(name);
     for (name of gone) rmSync(join(out, name), { force: true });
     name = LIST;
-    writeList(names);
+    writeList({ files: names });
   } catch (error) {
     throw new Error(`Stopped at ${name}: ${error.message}\n${out} is only partly updated. Remove the cause and run the build again.`, { cause: error });
   }
@@ -183,9 +212,9 @@ function removeTemporary(folder) {
 
 try {
   const site = siteFiles();
-  const earlier = inspect(site);
+  const found = inspect(site);
   if (checkOnly) console.log(`The path is fine: ${out}`);
-  else build(site, earlier);
+  else build(site, found);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

@@ -31,6 +31,8 @@ export class InputController {
     /** The cell the keys have moved the pen to. It is shown only to those who use the keys. */
     this.pen = { x: 7, y: 7, shown: false };
     this.loading = 0;
+    /** The last chosen picture is still being read. */
+    this.reading = false;
     const hidden = document.createElement('canvas');
     hidden.width = SHEET;
     hidden.height = SHEET;
@@ -171,6 +173,7 @@ export class InputController {
   /** Reads a picture from a file. A picture that arrives after the sheet has changed is dropped. */
   async load(file) {
     const ticket = ++this.loading;
+    this.reading = true;
     const { version } = this;
     let bitmap;
     try {
@@ -192,6 +195,7 @@ export class InputController {
       return false;
     } finally {
       bitmap?.close();
+      if (ticket === this.loading) this.reading = false;
     }
   }
 

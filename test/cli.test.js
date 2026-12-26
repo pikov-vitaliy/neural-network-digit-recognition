@@ -113,6 +113,7 @@ test('--lang wins over the language the reader has chosen before, no --lang give
     let remembered = chosen;
     const { pathname, search, hash } = new URL(url);
     runInNewContext(script, {
+      URLSearchParams,
       document: { documentElement: { lang: pathname.startsWith('/ru/') ? 'ru' : 'en', dataset: {}, classList: { add() {} } } },
       localStorage: {
         getItem: (key) => (key === 'digit-lab-language' ? remembered : null),
@@ -133,6 +134,10 @@ test('--lang wins over the language the reader has chosen before, no --lang give
     assert.equal(remembered, args[1] === 'en' ? 'en' : chosen, name);
     // The links of the page have no ?lang=en, and the reader must not find the guide in the other language.
     if (args[1] === 'en') assert.deepEqual(visit(new URL('/guide.html', url), remembered), [null, 'en'], name);
+  }
+  // Only the parameter itself is a choice.
+  for (const [search, choice] of [['?lang=en&x=1', 'en'], ['?x=1&lang=en', 'en'], ['?back=/?lang=en', 'ru'], ['?lang=en-other', 'ru'], ['?lang=EN', 'ru'], ['?slang=en', 'ru'], ['?lang=ru', 'ru']]) {
+    assert.deepEqual(visit(`http://127.0.0.1/${search}`, 'ru'), choice === 'en' ? [null, 'en'] : ['/ru/', 'ru'], search);
   }
 });
 

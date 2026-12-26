@@ -8,7 +8,7 @@
     try { return localStorage.getItem(key); } catch (error) { return null; }
   }
   // An address that asks for English is a choice too: the next page of the lab has no such address.
-  var english = root.lang === 'en' && /[?&]lang=en\b/.test(location.search);
+  var english = root.lang === 'en' && new URLSearchParams(location.search).get('lang') === 'en';
   if (english) {
     try { localStorage.setItem('digit-lab-language', 'en'); } catch (error) { /* reason: nothing can be stored, so there is no other choice to remember */ }
   }

@@ -241,6 +241,10 @@ export class ModelSession {
     return this.store(JSON.stringify(this.model.pack(this.network, this.history)), force);
   }
 
+  /**
+   * The storage has no lock between tabs. Two that stay open sort it out: the one whose record was replaced hears of it and asks.
+   * One that is being closed at the very moment of this write cannot ask any more, and its record is gone.
+   */
   store(value, force = false) {
     const { storage, model: { storageKey } } = this;
     const { known, value: found } = lookUp(storage, storageKey);

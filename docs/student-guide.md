@@ -40,7 +40,7 @@ The network does not get the sheet itself. The lab finds the digit on it, scales
 
 ## First ten minutes
 
-The lab remembers its networks. If it has been used in this browser before, press **Reset** in the **Learning log** of both networks to start from the beginning, then open **Fully connected**.
+The lab remembers its networks. If it has been used in this browser before, press **Reset** in the **Learning log** of both networks to start from the beginning, then open **Fully connected**. **Answer as I draw** has to be on and **Freeze the weights** off.
 
 1. Press a few digits below the sheet. The network answers at once, but it is guessing: its weights are random numbers.
 2. Draw a digit of your own. In **Teach it this picture** choose which digit it really is and press **One step: this is N**. The line below says how the probability of that digit has changed.
@@ -99,7 +99,7 @@ This network looks at the picture through a window of 3 × 3 cells. The window h
 5. **Flatten**. The small maps are written out as one row of 256 numbers.
 6. **Answer**. For each digit the 256 numbers are multiplied by its weights and added up together with its bias. Softmax turns the ten sums into probabilities.
 
-Press the name of a stage, and the window goes to it. A press on a cell of a map stops the window, **Play** starts it again. The cells are small, so it is easier to set the exact place in the fields **Map**, **Row** and **Column**. **How this number is made** shows the numbers of the window, the filter, the products and the sum. After you teach the network one picture, **See what the step did to one weight** shows a weight of the filter before and after the step, and at the stage **Answer** a weight of the answer.
+Press the name of a stage, and the window goes to it. A press on a cell of a map stops the window, **Play** starts it again. The cells are small, so it is easier to set the exact place in the fields **Map**, **Row** and **Column**. **How this number is made** shows the numbers of the window, the filter, the products and the sum. At a convolution press a cell of the filter, at **Answer** a line of the sum, and then teach the network one picture: **See what the step did to one weight** shows this very weight before and after the step. At the other stages there is no weight to choose, and the page takes the middle one of the first filter.
 
 ### How it differs from the fully connected network
 
@@ -167,7 +167,7 @@ A step fits the weights to one picture. To read many different pictures, the net
 
 ### What does the network learn from?
 
-The set has 100 pictures of 16 × 16 made by a program: ten variants of each digit with different shifts, slants, stroke thickness and noise. The network learns from 80 of them. The other 20 are held out: they are used to check it, and the lab does not let the network learn from them. The set is very small, so high accuracy on it does not mean that the network can read everyone's handwriting.
+The set has 100 pictures of 16 × 16 made by a program: ten variants of each digit with different shifts, slants, stroke thickness and noise. The network learns from 80 of them. The other 20 are held out: they are used to check it, and the lab does not let the network learn from them when they are chosen as examples. It does not recognise such a picture in a file of yours, so do not teach the network with these 20 that way: the check would mean nothing any more. The set is very small, so high accuracy on it does not mean that the network can read everyone's handwriting.
 
 ### Where is the intelligence here?
 
