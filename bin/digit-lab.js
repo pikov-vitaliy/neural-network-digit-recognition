@@ -9,6 +9,6 @@ try {
     process.on('SIGTERM', stop);
   }
 } catch (error) {
-  console.error(`Не удалось запустить приложение: ${error.message}`);
+  console.error(`Cannot start the lab: ${error.message}`);
   process.exitCode = 1;
 }

@@ -1,65 +1,71 @@
-# Руководство преподавателя
+# Teaching with “Digit, layer by layer”
 
-Лаборатория «Цифра. Слой за слоем» показывает, как нейросеть превращает картинку 16×16 в ответ и как один шаг обучения меняет веса. Здесь – как подготовиться, что показывать по шагам и что ответить на частые вопросы. Описание интерфейса и архитектур – в [README](../README.md).
+The lab shows how a neural network turns a picture into an answer and how one training step changes its weights. Here is how to prepare, what to show and what students usually ask. The parts of the page and the calculations are explained in the [guide](student-guide.md), and the [README](../README.md) tells you how to run the lab on your own computer. Names in bold are the names you see on the page.
 
-## Как открыть
+## Before the lesson
 
-| Способ | Когда удобен | Что нужно |
+### How to open it
+
+| Way | When to use it | What you need |
 |---|---|---|
-| Онлайн: https://neural-network-digit-recognition.pikov.expert/ | занятие в аудитории с интернетом, студенты повторяют дома | только браузер |
-| `npx -y neural-network-digit-recognition@1.1.0` | нет интернета в аудитории (пакет скачать заранее) или нужен свой компьютер без сети | Node.js 20+, первый запуск – с доступом к npm |
-| `npm start` из исходников | правка приложения | Node.js 20+, клон репозитория |
+| https://neural-network-digit-recognition.pikov.expert/ | There is internet in the room, or students repeat the lesson at home | A browser |
+| `npx -y neural-network-digit-recognition@2.0.0` | You want your own copy | Node.js 20 or newer, internet for the first start |
+| The archive of the package, see the [README](../README.md#run-it-on-your-computer) | There is no internet in the room | Node.js 20 or newer |
 
-Слушателям дайте ссылку на инструкцию простым языком: https://neural-network-digit-recognition.pikov.expert/guide.html (в лаборатории – кнопка «Инструкция» вверху, открывается в новой вкладке).
+Give the students the link to the guide: https://neural-network-digit-recognition.pikov.expert/guide.html
 
-Во всех вариантах сеть считается в браузере, рисунки и обученная модель на сервер не отправляются. Онлайн-версия, как и весь сайт pikov.expert, считает посещения и переходы по ссылкам Яндекс Метрикой; Вебвизор и карта кликов отключены. При запуске через `npx` и `npm start` счётчика нет. В пакете npm 1.1.0 – то же, что в онлайн-версии, включая кнопку «Крупно» и инструкцию для слушателя; в старом 1.0.0 их нет. Обученная модель хранится в браузере отдельно для каждого адреса, поэтому модель, обученная онлайн, не появится в локальной версии – для переноса есть «Экспорт» и «Импорт».
+The lab sends no drawings or models anywhere, so students can draw what they like.
 
-## Перед занятием (5 минут)
+### Five minutes to prepare
 
-1. Откройте лабораторию на компьютере, который выводит на проектор, и нажмите **«Крупно»** вверху (в старом пакете 1.0.0 её нет – там масштаб браузера, Ctrl и «+»): интерфейс увеличится, подписи и числа будут читаться с задних рядов. Повторное нажатие возвращает обычный масштаб.
-2. Нажмите **«Сбросить»** у обеих сетей, чтобы начать со случайных весов: так видно, что сеть «ничего не умеет» до обучения.
-3. По желанию – запасной вариант: заранее обучите обе сети («Быстро обучить: 12 эпох») и сохраните их через «Экспорт». Если на занятии не будет времени на обучение, «Импорт» вернёт обученные модели за секунду.
-4. Проверьте, что мышь или перо рисуют на холсте: «Нарисовать», провести линию, «Очистить холст».
+1. Open the lab on the computer with the projector and press **Zoom**. The text and the diagram become larger. Press it again to go back to the normal size.
+2. Make a spare: train one network for 12 epochs, wait for the end, save it with **Export model**, then do the same with the other. If time runs short in the lesson, **Import model** brings them back in a second. The charts start empty after that: a file holds only the network.
+3. Press **Reset** in both networks, so that the lesson starts from random weights. Leave **Fully connected** open.
+4. Draw a line on the sheet to check the mouse or the pen, then clear it.
 
-## Сценарий на 25–30 минут
+On a wide screen the short version of the plan below is always at hand: press **Lesson plan** at the top of the page.
 
-### Полносвязная сеть (15 минут)
+## A lesson of 25–30 minutes
 
-1. **Сеть со случайными весами (2 мин).** «Нарисовать», нарисуйте крупную цифру, «Распознать цифру». Ответ будет случайным, доли softmax у всех цифр близки друг к другу. Вывод для группы: структура сети есть, знаний нет – они появятся только из обучения.
-2. **Как проходит сигнал (3 мин).** Покажите граф: 256 входов (по пикселю), 16 и 12 скрытых нейронов, 10 ответов. Анимация повторяет прямой проход и не обучает сеть. Нажмите «i» у выходной цифры: сумма `z`, активация `a`, смещение `b` и самые влиятельные веса.
-3. **Один шаг обучения (4 мин).** Если ответ неверен, щёлкните правильную цифру справа и подтвердите «Да, обучить». До подтверждения веса не меняются, «Отмена» ничего не трогает. После шага снова «Распознать»: вероятность правильной цифры выросла, но один пример не учит распознавать всё.
-4. **Пошаговый разбор (3 мин).** «Пошаговый разбор» показывает этапы одного шага: вход, сумма, активация, ошибка (loss), градиент и изменение выбранного веса `w ← w − η·∂Loss/∂w`. План не применяется, пока не нажата «Применить один шаг».
-5. **Обучение на наборе (3 мин).** «Быстро обучить: 12 эпох» – 80 обучающих примеров, 20 отложены для проверки. Обычно получается около 90 % на обучении и 75 % на проверке. Распознайте ту же нарисованную цифру ещё раз.
+### The fully connected network, 15 minutes
 
-### Свёрточная сеть (10 минут)
+1. **A network that knows nothing**, 2 minutes. Untick **Answer as I draw**, draw a large digit and ask what the network will say. Press **Recognise**, then tick **Answer as I draw** again. Take several examples below the sheet: before training the network calls every one of them a 4. The structure is there, the knowledge is not.
+2. **The path of the signal**, 3 minutes. Go through the diagram from left to right: 256 cells, 16 neurons, 12 neurons, ten answers. Choose the most probable answer and show in **How this number is made** which terms made it. Then choose a neuron of layer 1: its map shows which cells push the sum up and which pull it down.
+3. **One step**, 4 minutes. Draw a digit again. In **Teach it this picture** choose the right one and press **One step: this is N**. The line below shows its probability before and after. Take the examples again: now the network sees this digit almost everywhere. Ask why.
+4. **A step taken apart**, 3 minutes. Press **Look inside the step**: the lab calculates the next step for the picture on the sheet. Go from the input to the new weight. The network stays as it is until **Apply this step**. If **Look inside the step** is grey, there is a held-out example on the sheet: take another one.
+5. **Training on the examples**, 3 minutes. Press **Reset**, then **Train: 12 epochs**. It takes a few seconds and ends at 90% on the training examples and 75% on the held-out ones. Draw the digit from step 1 again and compare the answers. In **Learning log** open the misread examples and let the group suggest what might have confused the network.
 
-1. Переключитесь на «2. Свёрточная сеть». Рисунок общий, модели раздельные: CNN снова со случайными весами.
-2. «Распознать цифру», выберите этап «Свёртка 1», фильтр и ячейку: окно 3×3 скользит по картинке, одни и те же 9 весов работают во всех местах.
-3. «Макс. 1»: из четырёх соседних значений остаётся наибольшее – карта уменьшается вдвое.
-4. «Обучить CNN: 12 эпох» – обычно 100 % на обучении и на проверке. Сравните с полносвязной сетью на том же рисунке.
+### The convolutional network, 10 minutes
 
-### Итог (2–3 минуты)
+1. Open **Convolutional**. The drawing stays, but this network starts from random weights.
+2. Stop the window of **Convolution 1** on a stroke, then on empty paper. The nine weights are the same, the sums are different.
+3. Go to **Max pool 1**: of every four neighbouring numbers only the largest is kept, and the map becomes half as wide and half as high.
+4. Press **Train: 12 epochs**. After a reset it ends at 100% on both the training and the held-out examples. Compare the answers of the two networks to the same drawing, ideally a crooked one.
 
-- Ответ сети – это расчёт по весам, а веса появились из обучения на примерах.
-- Доля softmax – оценка между десятью известными классами, а не гарантия правильности.
-- На маленьком синтетическом наборе высокая точность не означает, что сеть распознает любой почерк.
+### What to say at the end, 2–3 minutes
 
-## Частые вопросы студентов
+- An answer is a calculation with weights, and the weights came from the examples.
+- Softmax shares 100% between the ten digits it knows. A large share is no guarantee.
+- A high result on a hundred small pictures does not mean that the network can read everyone's handwriting.
 
-| Вопрос | Короткий ответ |
+The [experiments](student-guide.md#experiments) in the guide make good homework.
+
+## Questions students ask
+
+| Question | Short answer |
 |---|---|
-| Почему моя цифра распознаётся неправильно, хотя «точность 75 %»? | 75 % – доля верных ответов на 20 отложенных примерах этого набора. Ваш рисунок может сильно отличаться от них по толщине, наклону, положению. |
-| Почему свёрточная сеть точнее? | Она ищет одни и те же местные признаки (штрихи, углы) по всей картинке и меньше зависит от сдвига цифры. |
-| Сеть «уверена на 99 %» – значит, ответ правильный? | Нет. Softmax делит оценку между десятью цифрами; на пустой картинке или букве сеть тоже выдаст какую-то цифру. |
-| Почему после одного шага на моём рисунке другие ответы стали хуже? | Шаг подстраивает веса под один пример. Устойчивость дают эпохи на многих примерах. |
-| Где тут «интеллект»? | Только в настроенных числах-весах. Те же принципы – в больших моделях, но параметров в миллионы и миллиарды раз больше. |
+| Why is my digit misread if the accuracy is 75%? | The 75% is the share of correct answers on the 20 held-out examples. Your drawing may differ from them in shape, slant or thickness |
+| Why is the convolutional network more accurate? | It looks for the same small shapes everywhere in the picture. The fully connected one learns every place separately |
+| The network gives 99%. Is it right? | Not necessarily. Draw a letter: it will still name a digit, sometimes with high confidence |
+| Why did other digits get worse after one step on my drawing? | A step fits the weights to one picture. Many examples, seen many times, keep the balance |
+| Where is the intelligence here? | In the weights found by training. Large language models use gradients too, with millions of times more weights |
 
-## Если что-то пошло не так
+## If something goes wrong
 
-| Ситуация | Что сделать |
+| What you see | What to do |
 |---|---|
-| Подписи мелкие на проекторе | «Крупно» вверху или масштаб браузера (Ctrl и «+»). |
-| Сеть ведёт себя странно после экспериментов | «Сбросить» нужной сети или «Импорт» заранее сохранённой модели. |
-| Нет интернета | Локальный запуск через `npx` (пакет должен быть скачан заранее) или из скопированной папки проекта: `npm start`. |
-| Локальная версия не видит обученную модель | Другой адрес или порт – другое хранилище. Используйте «Экспорт» и «Импорт». |
-| Окно браузера не открылось при запуске | Откройте адрес из терминала вручную; сервер работает, пока открыт терминал (Ctrl+C – остановить). |
+| The text is too small for the back row | Press **Zoom** or enlarge the page in the browser: Ctrl and + |
+| The network behaves strangely after the experiments | Press **Reset** or load the spare network with **Import model** |
+| There is no internet | Start the lab from the archive. Try it at home first |
+| The local copy does not see the network trained online | The browser keeps networks for each address separately. Carry it over with **Export model** and **Import model** |
+| The browser did not open by itself | Open the address from the terminal. The lab works while the terminal is open, Ctrl+C stops it |

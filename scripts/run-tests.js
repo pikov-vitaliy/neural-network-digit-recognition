@@ -9,7 +9,7 @@ const files = readdirSync(testDir)
   .map((name) => fileURLToPath(new URL(name, testDir)));
 
 if (!files.length) {
-  console.error('В каталоге test не найдены файлы *.test.js.');
+  console.error('No *.test.js files in the test folder.');
   process.exitCode = 1;
 } else {
   const result = spawnSync(process.execPath, ['--test', ...files], {

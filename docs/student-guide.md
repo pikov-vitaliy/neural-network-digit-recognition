@@ -1,189 +1,205 @@
-# Инструкция для слушателя: лаборатория «Цифра. Слой за слоем»
+# Guide to the lab “Digit, layer by layer”
 
-Лаборатория показывает изнутри, как нейросеть узнаёт нарисованную цифру и как она этому учится. Вы рисуете цифру, сеть отвечает, а на экране видно, что происходит на каждом шаге: какие числа приходят в нейроны, как из них получается ответ и что меняется после обучения. Установка не нужна, достаточно браузера.
+You draw a digit, and two small neural networks read it. The lab shows how they arrive at the answer and how they learn: any neuron can be opened and its number checked on paper. Nothing has to be installed, a browser is enough.
 
-Открыть: **https://neural-network-digit-recognition.pikov.expert/**
+The lab: https://neural-network-digit-recognition.pikov.expert/
 
-С чего начать: [первые шаги за 10 минут](#первые-шаги-за-10-минут), потом [опыты для самопроверки](#опыты-для-самопроверки). Непонятное слово – в [словарике](#словарик).
+Start with the [first ten minutes](#first-ten-minutes), then try the [experiments](#experiments). If a word is new to you, look it up in the [glossary](#glossary). Names in bold are the names you see on the page.
 
-## Что на экране
+## What is on the page
 
-### Три части экрана
+![The page of the lab with its seven parts numbered](../public/guide/page.en.png "The seven parts of the page")
 
-Экран разделён на три части. Сигнал идёт по ним слева направо.
-
-| Часть | Что там |
-|---|---|
-| **01 / Вход** (слева) | Холст для рисунка, 100 готовых примеров и загрузка своей картинки. Перед подачей в сеть программа обрезает пустые края рисунка, масштабирует его и ставит в центр поля 16 × 16 клеток. Каждая клетка – одно число, всего 256 чисел |
-| **02 / Преобразование** (в центре) | Сама нейросеть: слои, связи, числа внутри нейронов |
-| **03 / Выход** (справа) | Ответ сети: десять цифр `1 … 9, 0` и доля уверенности для каждой |
-
-Обучение на всём наборе, история обучения и кнопки сохранения у полносвязной сети – под основной частью экрана, у свёрточной – в центральной части.
-
-![Полносвязная сеть: слева рисунок 16 × 16, в центре граф сети, справа ответы](screenshots/mlp.png)
-
-### Переключатели и кнопки вверху
-
-- **«1. Полносвязная сеть»** и **«2. Свёрточная сеть»** – две сети, устроенные по-разному. Рисунок общий, а знания у каждой сети свои: обучение одной не меняет другую. Как они устроены – в разделах [полносвязная сеть изнутри](#полносвязная-сеть-изнутри) и [свёрточная сеть изнутри](#свёрточная-сеть-изнутри).
-- **«Обучение»** и **«Распознавание»** (в центральной части) – в режиме «Распознавание» сеть только отвечает, обучение выключено, и случайным щелчком её не испортить.
-- **«Крупно»** увеличивает весь интерфейс – удобно на большом экране. **«Сценарий занятия»** – короткая памятка, что и в каком порядке показывать. **«Инструкция»** открывает эту страницу.
-
-## Первые шаги за 10 минут
-
-1. **Посмотрите на необученную сеть.** Если у сети вверху написано «Случайные веса» (у свёрточной – «CNN · случайные веса»), она ещё ничего не знает. Нажмите **«Нарисовать»**, нарисуйте мышью крупную цифру и нажмите **«Распознать цифру»**. Ответ зависит только от случайных весов, доли у цифр могут быть какими угодно. Сеть уже собрана, но ничего не знает: знания появятся только после обучения.
-2. **Научите сеть на одном примере.** Если ответ неверный, щёлкните правильную цифру справа и подтвердите **«Да, обучить»** (у свёрточной сети – **«Да, обучить CNN»**). Если ответ верный – нажмите **«Верно, обучить на цифре N»**. Это ровно один шаг обучения. Пока вы не подтвердили, сеть не меняется, а «Отмена» оставляет её как была. Что происходит при этом шаге – в разделе [как сеть учится](#как-сеть-учится).
-3. **Проверьте, что изменилось.** Снова нажмите «Распознать цифру». Доля правильной цифры выросла. Но по одному примеру всему не научишься: на другом рисунке сеть может ошибиться.
-4. **Обучите сеть на наборе.** Нажмите **«Быстро обучить: 12 эпох»**. Сеть пройдёт 12 раз по 80 обучающим примерам. Ещё 20 примеров отложены: на них сеть не учится, по ним проверяют, как она справляется с незнакомыми картинками. В истории видно, как падает ошибка (loss) и растёт доля верных ответов. Повторное нажатие продолжает обучение той же сети, а не начинает его заново.
-5. **Нажмите «Очистить холст», нарисуйте свою цифру ещё раз** и сравните ответ с тем, что было до обучения.
-6. **Повторите то же для свёрточной сети:** переключитесь на «2. Свёрточная сеть», нажмите «Распознать цифру», затем **«Обучить CNN: 12 эпох»**.
-
-Обученную модель можно сохранить в файл и вернуть – см. [сохранение модели](#сохранение-модели).
-
-## Полносвязная сеть изнутри
-
-### Как проходит сигнал
-
-Рисунок превращается в 256 чисел – по одному на клетку. Дальше сигнал проходит через слои: **256 входов, затем слои из 16 и 12 нейронов, на выходе 10 ответов**.
-
-- **Нейрон** берёт все числа предыдущего слоя, умножает каждое на свой **вес** (`w`), складывает и добавляет **смещение** (`b`). Получается сумма `z`.
-- В двух скрытых слоях (16 и 12 нейронов) сумма проходит через **функцию активации** sigmoid: она сжимает любое число в промежуток от 0 до 1. Результат `a` – это сигнал нейрона для следующего слоя.
-- На выходе десять сумм вместе превращаются в **доли softmax**: в сумме они дают 100 %, и сеть называет цифру с наибольшей долей.
-
-Всего в этой сети 4 408 весов и 38 смещений, вместе 4 446 чисел. Всё, что сеть «знает», хранится в этих числах, и больше нигде.
-
-### Как посмотреть числа нейрона
-
-Нажмите **«i»** рядом с любой выходной цифрой: появятся сумма `z`, доля softmax, смещение `b` и пять связей с самым большим вкладом. Цвет связи на графе показывает знак веса (обозначения `w > 0` и `w < 0` – в нижнем левом углу графа): положительный вес усиливает сигнал, отрицательный ослабляет. Анимация после распознавания только показывает, как идёт сигнал, а веса не меняет.
-
-### Как сеть учится
-
-Сеть сравнивает свой ответ с правильным и считает **ошибку (loss)**. Затем для каждого веса вычисляет **градиент** – насколько быстро и в какую сторону растёт ошибка, если этот вес увеличить. Чтобы ошибка уменьшилась, вес сдвигают в обратную сторону на маленький шаг: `w ← w − η · градиент`, где `η` – скорость обучения.
-
-### Пошаговый разбор
-
-Расчёт одного шага обучения можно пройти по этапам. Распознайте рисунок и нажмите **«Пошаговый разбор»**. Сначала проверьте поле **«Правильная цифра для обучения»**: для своего рисунка там по умолчанию стоит ответ сети, а он может быть неверным. Для готового примера из набора поле заполнено правильной цифрой и не меняется.
-
-Затем пройдите шесть этапов: вход, сумма, активация, ошибка, градиент, новый вес. На экране показан расчёт для одной выбранной связи, а кнопка **«Применить один шаг»** обновляет все веса и смещения сети. Пока она не нажата, сеть не меняется.
-
-## Свёрточная сеть изнутри
-
-### Фильтры
-
-Свёрточная сеть смотрит на картинку через маленькое окно 3 × 3 клетки, которое скользит по всему рисунку. У окна 9 весов, и одни и те же веса работают во всех местах картинки. Такое окно называют **фильтром**: обученный фильтр откликается на свой признак – вертикальный штрих, угол, изгиб – где бы он ни находился.
-
-### Слои по порядку
-
-1. **Свёртка 1** – 8 фильтров 3 × 3, получается 8 карт признаков 16 × 16. После свёртки отрицательные значения заменяются нулём, положительные остаются как есть (функция ReLU).
-2. **Максимум 1** (на кнопке – «Макс. 1») – из каждых четырёх соседних клеток остаётся наибольшее значение, карта уменьшается вдвое: 8 × 8.
-3. **Свёртка 2** – 16 фильтров; каждый смотрит сразу на все 8 карт первого слоя. После неё – снова ReLU.
-4. **Максимум 2** – ещё одно уменьшение вдвое: 4 × 4.
-5. **Разворачивание** (на кнопке – «Вектор») – 16 карт 4 × 4 выстраиваются в одну строку из 256 чисел.
-6. **Выход** – 10 ответов с долями softmax.
-
-Выберите этап, фильтр и клетку – будут видны окно, произведения его чисел на веса фильтра, сумма и результат.
-
-![Свёрточная сеть: карты признаков и расчёт выбранного окна](screenshots/cnn.png)
-
-### Чем она отличается от полносвязной
-
-Параметров у свёрточной сети даже меньше, чем у полносвязной, – 3 818. На этом учебном наборе она обычно точнее: после сброса и 12 эпох полносвязная сеть узнаёт 15 из 20 проверочных примеров, свёрточная – все 20. Одна из причин – свёрточная сеть ищет одни и те же мелкие признаки по всей картинке. На ваших собственных рисунках результат может быть другим, проверьте это в [опыте 2](#опыт-2-две-сети-на-равных).
-
-## Сохранение модели
-
-Сеть работает прямо в вашем браузере: рисунок и модель на сервер не отправляются. Онлайн-версия, как и весь сайт pikov.expert, считает посещения и переходы по ссылкам.
-
-Рисунок живёт только на открытой странице и после её перезагрузки пропадает. Обученные модели браузер сохраняет сам, если это разрешено в его настройках, и покажет их при следующем открытии лаборатории с того же адреса. Если лаборатория сообщит, что сохранить модель не удалось, сохраните её в файл.
-
-Кнопки сохранения у каждой сети свои:
-
-| Что сделать | Полносвязная сеть | Свёрточная сеть |
+| | Part | What it shows |
 |---|---|---|
-| Вернуть случайные веса | «Сбросить» | «Сбросить CNN» |
-| Сохранить модель в файл | «Экспорт» | «Экспорт CNN» |
-| Загрузить модель из файла | «Импорт» | «Импорт CNN» |
+| 1 | **Draw a digit** | The sheet of 16 × 16 cells. Draw on it, take a ready-made example or open a picture |
+| 2 | **Inside the network** | The path of the signal from the picture to the answer |
+| 3 | **The network says** | The answer and the probability of each digit |
+| 4 | **Training** | Training on the examples, the loss and the accuracy |
+| 5 | **How this number is made** | The calculation behind the neuron you have chosen |
+| 6 | **Teach it this picture** | One training step on the picture from the sheet |
+| 7 | **Learning log** | Charts of the loss and the accuracy, misread examples, saving and loading a network |
 
-В файл попадает только модель, рисунок не сохраняется.
+On a narrow screen the parts stand one below another. While the answer is out of sight, it is repeated at the bottom of the screen.
 
-## Опыты для самопроверки
+### The top of the page
 
-В каждом опыте есть вопрос. Попробуйте и ответьте на него сами. Новые штрихи добавляются к прежним, поэтому перед каждой новой цифрой нажимайте **«Очистить холст»**. Чтобы сравнить две сети, давайте им один и тот же рисунок.
+**Fully connected** and **Convolutional** are the two networks. They share the drawing, but each learns on its own.
 
-### Опыт 1. Как программа видит рисунок
+**Zoom** makes the page larger for a projector. A narrow window does not have this button. The button in the right corner changes the theme. Until you press it, the page is dark from 20:00 to 07:00 and light during the day. **Русский** opens the Russian version.
 
-Нарисуйте цифру маленькой в углу холста и посмотрите на поле 16 × 16, которое уходит в сеть. Где оказалась цифра и какого она размера? Почему программа так делает? Подсказка – в разделе [три части экрана](#три-части-экрана).
+### The sheet
 
-### Опыт 2. Две сети на равных
+- Draw with a mouse, a pen or a finger. On a keyboard, arrow keys move the pen, Shift with an arrow draws a line and Space puts a dot.
+- The digits below the sheet are ready-made examples. Press the same digit again to get another variant, or open **All 100 examples**.
+- **Open a picture** takes a photo or a scan of one digit: PNG, JPEG, WebP, GIF or BMP, up to 10 MB. You can also drop the file on the sheet or paste it with Ctrl+V.
+- The curved arrow undoes the last change, and the cross clears the sheet.
+- Untick **Answer as I draw** to get the answer only when you press **Recognise**.
 
-Сбросьте обе сети и обучите каждую по 12 эпох. Нарисуйте несколько своих цифр. Какая сеть чаще отвечает правильно?
+The network does not get the sheet itself. The lab finds the digit on it, scales it to 12 cells along its longer side and centres it in a 16 × 16 grid. So the network gets a digit of the same size in the middle, however large the drawing is and wherever it is on the sheet.
 
-### Опыт 3. Толщина и наклон
+## First ten minutes
 
-Нарисуйте одну и ту же цифру тонко, толсто, с наклоном. Как меняются доли softmax?
+The lab remembers its networks. If it has been used in this browser before, press **Reset** in the **Learning log** of both networks to start from the beginning, then open **Fully connected**. **Answer as I draw** has to be on and **Freeze the weights** off.
 
-### Опыт 4. Не цифра
+1. Press a few digits below the sheet. The network answers at once, but it is guessing: its weights are random numbers.
+2. Draw a digit of your own. In **Teach it this picture** choose which digit it really is and press **One step: this is N**. The line below says how the probability of that digit has changed.
+3. Repeat the step a few times, then go back to the examples. The network now sees your digit everywhere: one picture cannot teach it all ten.
+4. Press **Train: 12 epochs**. The network goes through 80 examples twelve times. Each of these passes is called an epoch and gets a column: its outline is the accuracy on these 80 examples, the filled part is the accuracy on 20 others that the network never learns from.
+5. Clear the sheet, draw your digit again and compare the answer with the first one.
+6. Choose a neuron in **Inside the network** and find its calculation in **How this number is made**.
+7. Open **Convolutional** and train it too. The drawing stays, but this network starts from random weights.
 
-Нарисуйте букву или крестик. Что ответит сеть? Значит ли доля 90 %, что ответ правильный?
+## Inside the fully connected network
 
-### Опыт 5. Один шаг
+### How the signal goes
 
-Возьмите необученную сеть и несколько раз подряд обучите её на одном и том же рисунке. Что станет с ответами на другие цифры?
+The picture is 256 numbers, one for each cell, or pixel: 0 is an empty cell, 1 is a cell full of ink. They go to a layer of 16 neurons, from there to a layer of 12 and then to the ten answers.
 
-### Опыт 6. Обучающие и проверочные примеры
+A neuron multiplies every signal `a` it gets by the weight `w` of its link, adds the products together and adds its bias `b`. This is the sum `z`. In the layers of 16 and 12 neurons, called hidden layers, the sigmoid function squeezes the sum into the range from 0 to 1, and the result goes on as the signal of the neuron. The ten sums at the end go through softmax. It turns them into probabilities that add up to 100%.
 
-В истории эпох сравните точность на обучении (Train) и на проверке (Validation). Почему на проверке она обычно ниже?
+The whole network is 4,408 weights and 38 biases. What it has learned is in these numbers and nowhere else.
 
-### Опыт 7. Внутри нейрона
+### How to read the diagram
 
-Нажмите «i» у выходной цифры, которую назвала полносвязная сеть. Какие связи влияют на неё сильнее всего? Где смотреть – в разделе [как посмотреть числа нейрона](#как-посмотреть-числа-нейрона).
+- A square is a neuron. Its cells show what each input adds to the sum: green adds, orange subtracts. The bar beside the square shows the signal of the neuron: the longer it is, the stronger the signal.
+- The lines lead back from the chosen neuron along the largest terms of its sum. A solid green line adds, a dashed orange one subtracts, a thicker line is a larger term. All other links take part in the sums too: press **All 4,408 links** to see them.
+- The dots that run along the lines show the order of the calculation. They change nothing in the network. **Pause** stops them.
 
-## Частые вопросы
+### How a number is made
 
-### Почему моя цифра распознаётся неправильно, хотя точность 75 %?
+![A neuron of the first layer: its map and its sum](../public/guide/number.en.png "The sum of one neuron")
 
-75 % – доля верных ответов на 20 отложенных примерах этого набора. Ваш рисунок может сильно отличаться от них толщиной, наклоном, формой.
+The table shows the five largest terms, whatever their sign, the rest in one line, the bias, the sum and the signal. The map beside it shows every term. For layer 2 and for an answer the terms are bars. For a neuron of layer 1 the map has the same layout as the picture, so you can see which cells push the sum up and which pull it down. The switch **w** shows only the weights: they do not depend on the drawing.
 
-### Сеть «уверена на 99 %» – значит, ответ правильный?
+### How the network learns
 
-Нет. Softmax всегда делит 100 % между десятью цифрами, которые знает сеть. На букве или крестике сеть тоже уверенно назовёт какую-нибудь цифру. Пустой холст лаборатория распознавать не даёт.
+The network compares its answer with the right digit and calculates the loss, `−ln(p)`, where `p` is the probability it gave to that digit. The smaller `p` is, the larger the loss. Then it finds the gradient for every weight: how fast the loss grows when this weight grows. To make the loss smaller, the weight moves a little the other way: `w ← w − η × ∂L/∂w`. The learning rate `η` keeps the step small.
 
-### Почему после обучения на моём рисунке другие цифры стали распознаваться хуже?
+### One step, taken apart
 
-Один шаг подстраивает веса под один пример. Чтобы сеть узнавала разные рисунки, нужны эпохи на многих примерах.
+![The window with the six stages of one training step](../public/guide/step.en.png "Six stages of one step")
 
-### Почему свёрточная сеть на этом наборе точнее?
+**Look inside the step** follows one link through the whole calculation: the input, the sum, the activation, the loss, the gradient and the new weight. The step is only calculated here. The network changes when you press **Apply this step** at the last stage.
 
-Она ищет одни и те же признаки (штрихи, углы) по всей картинке. Но это результат на маленьком учебном наборе, а не правило для любых рисунков.
+## Inside the convolutional network
 
-### На каких примерах учится сеть?
+### Filters
 
-В наборе 100 картинок 16 × 16: на 80 сеть учится, 20 отложены для проверки. Картинки создала программа лаборатории: по десять вариантов каждой цифры, с разными сдвигами, наклонами, толщиной и шумом. Это маленький учебный набор, поэтому высокая точность на нём не значит, что сеть узнает любой почерк.
+This network looks at the picture through a window of 3 × 3 cells. The window has nine weights and slides over the whole picture with the same weights in every place. Such a set of weights is a filter. Its results form a new picture, a feature map: large numbers appear where the window finds what the filter responds to.
 
-### Где тут «интеллект»?
+### The stages
 
-Только в настроенных числах-весах. Большие языковые модели устроены по тем же принципам, но параметров у них в миллионы раз больше.
+![The convolutional network with its feature maps](../public/guide/cnn.en.png "From the picture through the feature maps to the answer")
 
-## Словарик
+1. **Convolution 1**. Eight filters make eight maps of 16 × 16. Sums below zero become zero: this is the ReLU function.
+2. **Max pool 1**. Of every four neighbouring numbers only the largest is passed on. The maps become 8 × 8.
+3. **Convolution 2**. Sixteen filters, and each looks at all eight maps at once: 72 products in one sum.
+4. **Max pool 2**. The largest of four once more. What remains is 16 maps of 4 × 4.
+5. **Flatten**. The small maps are written out as one row of 256 numbers.
+6. **Answer**. For each digit the 256 numbers are multiplied by its weights and added up together with its bias. Softmax turns the ten sums into probabilities.
 
-| Слово | Что значит |
+Press the name of a stage, and the window goes to it. A press on a cell of a map stops the window, **Play** starts it again. The cells are small, so it is easier to set the exact place in the fields **Map**, **Row** and **Column**. **How this number is made** shows the numbers of the window, the filter, the products and the sum. At a convolution press a cell of the filter, at **Answer** a line of the sum, and then teach the network one picture: **See what the step did to one weight** shows this very weight before and after the step. At the other stages there is no weight to choose, and the page takes the middle one of the first filter.
+
+### How it differs from the fully connected network
+
+It has fewer numbers to adjust, 3,818 against 4,446, and reads this set better. After a reset and 12 epochs the fully connected network is right on 15 of the 20 held-out examples, the convolutional one on all 20. One of the reasons is the filters: they look for the same small shape in every place, while the fully connected network has to learn it for each place separately. Your own drawings may give a different result. Check it in [experiment 2](#experiment-2-two-networks-on-equal-terms).
+
+## Saving a network
+
+The networks run in your browser. Your drawings and models are not sent anywhere. The online version counts visits and clicks on links, like the rest of pikov.expert. A copy started on your own computer counts nothing.
+
+A drawing stays while the tab is open. A trained network stays in the browser, and you will find it when you open the lab at the same address again. If the browser could not save it, the page says so.
+
+**Export model** writes the network to a file, **Import model** reads it back, **Reset** brings back the random weights. The two networks have separate files. A file holds the weights and the number of steps, without the charts and the drawing.
+
+If the lab is open in two tabs, each has its own copy of the network. When the copies differ, the page asks which of them to keep.
+
+## Experiments
+
+Every experiment ends with a question. Try it and answer for yourself. To compare the two networks, give them the same drawing.
+
+### Experiment 1. What the network gets
+
+Draw a small digit in a corner of the sheet and find the input in **Inside the network**. Where is the digit now and how large is it? What would happen without this?
+
+### Experiment 2. Two networks on equal terms
+
+Reset both networks and train each for 12 epochs. Wait until the first one has finished: opening the other network stops the training. Draw ten digits of your own. Which network is right more often?
+
+### Experiment 3. Large, small and slanted
+
+Draw the same digit across the whole sheet, then small, then slanted. All three are scaled to the same size, so the strokes of the small one become thicker. How do the probabilities change?
+
+### Experiment 4. Not a digit
+
+Draw a letter or a cross. What does the network say? Does a probability of 90% mean that the answer is right?
+
+### Experiment 5. One picture many times
+
+Reset a network and teach it the same picture ten times. What has happened to its answers on the other digits?
+
+### Experiment 6. Known and unknown examples
+
+Train the fully connected network and compare **Training accuracy** with **Held-out accuracy**. Why do they differ? Look at the misread examples in **Learning log**. Which of them would puzzle you too?
+
+### Experiment 7. What a neuron looks for
+
+Choose a neuron of layer 1 and switch its map from **w × a** to **w**. Now take another example. Which of the two maps has changed, and why?
+
+### Experiment 8. The same filter in two places
+
+In the convolutional network stop the window of **Convolution 1** on a stroke, then on empty paper. The filter is the same. Why are the sums `z` different?
+
+## Questions and answers
+
+### Why is my digit misread if the accuracy is 75%?
+
+The 75% is the share of correct answers on the 20 held-out examples. Your drawing may differ from them in slant, shape or thickness.
+
+### The network gives 99%. Is the answer right?
+
+Not necessarily. Softmax always shares 100% between the ten digits the network knows. Show it a letter, and it will still name a digit, sometimes with high confidence.
+
+### Why did it get worse on other digits after I taught it my drawing?
+
+A step fits the weights to one picture. To read many different pictures, the network has to see many examples many times.
+
+### What does the network learn from?
+
+The set has 100 pictures of 16 × 16 made by a program: ten variants of each digit with different shifts, slants, stroke thickness and noise. The network learns from 80 of them. The other 20 are held out: they are used to check it, and the lab does not let the network learn from them when they are chosen as examples. It does not recognise such a picture in a file of yours, so do not teach the network with these 20 that way: the check would mean nothing any more. The set is very small, so high accuracy on it does not mean that the network can read everyone's handwriting.
+
+### Where is the intelligence here?
+
+In the weights that training has found. Large language models learn from their mistakes through gradients too, but they have millions of times more weights than this network.
+
+## Glossary
+
+| Word | Meaning |
 |---|---|
-| Нейрон | Узел сети: складывает входящие сигналы с весами и пропускает сумму через функцию активации. См. [как проходит сигнал](#как-проходит-сигнал) |
-| Вес (`w`) | Число на связи между нейронами: насколько сильно и в какую сторону сигнал влияет на следующий нейрон |
-| Смещение (`b`) | Добавка к сумме нейрона, сдвигает порог его срабатывания |
-| Функция активации | Превращает сумму нейрона в его выходной сигнал. Здесь это sigmoid (в скрытых слоях полносвязной сети) и ReLU (после свёрток) |
-| Softmax | Превращает десять выходных чисел в доли, которые в сумме дают 100 % |
-| Ошибка (loss) | Число, которое показывает, насколько ответ сети далёк от правильного |
-| Градиент | Показывает, как растёт ошибка при изменении веса. При обучении вес сдвигают в обратную сторону. См. [как сеть учится](#как-сеть-учится) |
-| Эпоха | Один проход обучения по всем обучающим примерам |
-| Фильтр (свёртка) | Окно с весами, которое скользит по картинке и находит свой признак. См. [фильтры](#фильтры) |
-| Обучающие и проверочные примеры | На первых сеть учится, по вторым проверяют, как она справляется с незнакомыми картинками |
+| Neuron | A node of the network: it multiplies its signals by weights, adds them up and passes the sum through an activation function |
+| Weight, `w` | The number on a link: how strongly and in which direction a signal acts on the next neuron |
+| Bias, `b` | A number the neuron adds to its sum whatever the picture is |
+| Hidden layer | A layer between the input and the answer. The fully connected network has two: of 16 and of 12 neurons |
+| Activation function | Turns the sum of a neuron into its signal. Here it is sigmoid in the fully connected network and ReLU in the convolutional one |
+| Softmax | Turns the ten sums into probabilities that add up to 100% |
+| Loss | A number that says how far the answer is from the right one |
+| Gradient | How the loss changes when a weight grows. Training moves the weight the other way |
+| Learning rate, `η` | The number that sets how large a training step is |
+| Epoch | One pass through all training examples |
+| Filter | A small set of weights that slides over the picture, the same in every place |
+| Convolution | A calculation in which a filter slides over the picture and in every place adds up its weights multiplied by the numbers under it |
+| Feature map | The results of one filter in all places of the picture |
+| Max pooling | Of several neighbouring numbers only the largest is passed on |
+| Held-out examples | Pictures the network never learns from. They show how it copes with what it has not seen |
 
-Другие термины курса простыми словами – в [глоссарии курса «Искусственный интеллект для инженеров»](https://kamaz-ai.pikov.expert/glossary.html).
+## If something goes wrong
 
-## Если что-то не работает
-
-| Что случилось | Что сделать |
+| What you see | What to do |
 |---|---|
-| Мелкие подписи | Кнопка «Крупно» вверху или масштаб браузера: Ctrl и «+» |
-| Сеть после опытов отвечает странно | Нажмите «Сбросить» («Сбросить CNN») у нужной сети и обучите её заново или загрузите сохранённую модель через «Импорт» («Импорт CNN») |
-| Нет обученной модели на другом компьютере, в другом браузере или по другому адресу | Модель хранится в браузере и привязана к адресу лаборатории. Перенести можно через «Экспорт» и «Импорт», у каждой сети отдельно. См. [сохранение модели](#сохранение-модели) |
-| Нет интернета | Лабораторию можно запустить на своём компьютере без интернета, инструкция – в [README репозитория](https://github.com/pikov-vitaliy/neural-network-digit-recognition#readme) |
+| The text is too small | Press **Zoom** or enlarge the page in the browser: Ctrl and + |
+| The answers have become strange after the experiments | Press **Reset** and train the network again, or load a saved file with **Import model** |
+| **One step** cannot be pressed | Read the line under it. Choose the right digit, untick **Freeze the weights** or take another picture: the network does not learn from held-out examples |
+| The page does not find the digit in the photo or misreads it | Use a photo of one digit, written with a thick pen and clearly darker or lighter than its background, and crop the photo around it |
+| The trained network is missing on another computer or in another browser | A browser keeps networks for one address only. Carry them over with **Export model** and **Import model** |
+| There is no internet in the classroom | Start the lab on your own computer, as described in the [README](https://github.com/pikov-vitaliy/neural-network-digit-recognition#readme) |

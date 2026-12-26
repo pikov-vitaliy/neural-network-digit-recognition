@@ -3,8 +3,24 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createStaticServer, listenWithFallback } from './server.js';
 
+/** "/" alone leaves the language to the page, which remembers the choice of the reader (public/js/start.js). */
+const ADDRESSES = { en: '/?lang=en', ru: '/ru/' };
+export const LANGUAGES = Object.keys(ADDRESSES);
+
+const HELP = `Digit, layer by layer: a lab that shows how a neural network reads a digit and how it learns.
+
+Usage: npx neural-network-digit-recognition [options]
+
+  --lang en   open the English page
+  --lang ru   open the Russian page
+              Without --lang the page opens in the language you last chose there, or in English the first time.
+  --port N    first port to try (default: 4173; 0 lets the system choose a free one)
+  --no-open   start the server without opening a browser
+  --version   print the version
+  --help      print this help`;
+
 export function parseCliArgs(argv) {
-  const options = { port: 4173, noOpen: false, help: false, version: false };
+  const options = { port: 4173, lang: null, noOpen: false, help: false, version: false };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === '--') continue;
@@ -16,6 +32,10 @@ export function parseCliArgs(argv) {
       if (!/^\d+$/.test(value || '')) throw new TypeError('Port must be an integer from 0 to 65535');
       options.port = Number(value);
       if (options.port > 65535) throw new RangeError('Port must be from 0 to 65535');
+    } else if (argument === '--lang' || argument.startsWith('--lang=')) {
+      const value = argument === '--lang' ? argv[++index] : argument.slice('--lang='.length);
+      if (!LANGUAGES.includes(value)) throw new TypeError(`Unknown language: ${value || '(none)'}. Use --lang ${LANGUAGES.join(' or --lang ')}`);
+      options.lang = value;
     } else throw new TypeError(`Unknown option: ${argument}`);
   }
   return options;
@@ -32,7 +52,7 @@ export function openBrowser(url) {
   const reportFailure = () => {
     if (reported) return;
     reported = true;
-    console.log(`Не удалось открыть браузер. Откройте адрес вручную: ${url}`);
+    console.log(`The browser did not open. Open this address yourself: ${url}`);
   };
   child.on('error', reportFailure);
   child.on('exit', (code) => { if (code !== 0) reportFailure(); });
@@ -42,10 +62,7 @@ export function openBrowser(url) {
 export async function runCli(argv = process.argv.slice(2)) {
   const options = parseCliArgs(argv);
   if (options.help) {
-    console.log('Искусственный интеллект для инженеров — лаборатория нейросети\n');
-    console.log('npx -y neural-network-digit-recognition [-- --port 4173] [--no-open]');
-    console.log('\n--port N   начальный порт (0 — свободный порт автоматически)');
-    console.log('--no-open  не открывать браузер автоматически');
+    console.log(HELP);
     return null;
   }
   if (options.version) {
@@ -57,10 +74,10 @@ export async function runCli(argv = process.argv.slice(2)) {
   const sharedDir = fileURLToPath(new URL('./shared/', import.meta.url));
   const server = createStaticServer({ publicDir, sharedDir });
   const port = await listenWithFallback(server, options.port);
-  const url = `http://127.0.0.1:${port}`;
-  console.log('\nЦифра. Слой за слоем — приложение запущено.');
+  const url = `http://127.0.0.1:${port}${ADDRESSES[options.lang] ?? '/'}`;
+  console.log('\nDigit, layer by layer is running:');
   console.log(url);
-  console.log('Нажмите Ctrl+C, чтобы остановить сервер.\n');
+  console.log('Press Ctrl+C to stop.\n');
   if (!options.noOpen && !process.env.CI) openBrowser(url);
   return { server, url };
 }
