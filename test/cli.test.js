@@ -107,23 +107,32 @@ for (const [args, path] of ADDRESSES) {
 test('--lang wins over the language the reader has chosen before, no --lang gives way to it', async (t) => {
   captureLog(t);
   const script = readFileSync(new URL('../public/js/start.js', import.meta.url), 'utf8');
-  /** Where start.js sends a reader who comes to the printed address; null when it lets the page open. */
-  const sentTo = (url, chosen) => {
+  /** Where start.js sends a reader who comes to this address, null when it lets the page open, and the language the browser remembers then. */
+  const visit = (url, chosen) => {
     let target = null;
+    let remembered = chosen;
     const { pathname, search, hash } = new URL(url);
     runInNewContext(script, {
       document: { documentElement: { lang: pathname.startsWith('/ru/') ? 'ru' : 'en', dataset: {}, classList: { add() {} } } },
-      localStorage: { getItem: (key) => (key === 'digit-lab-language' ? chosen : null) },
+      localStorage: {
+        getItem: (key) => (key === 'digit-lab-language' ? remembered : null),
+        setItem: (key, value) => { if (key === 'digit-lab-language') remembered = value; },
+      },
       location: { pathname, search, hash, replace: (address) => { target = address; } },
       addEventListener() {},
     });
-    return target;
+    return [target, remembered];
   };
-  const cases = [[[], 'ru', '/ru/'], [[], null, null], [['--lang', 'en'], 'ru', null], [['--lang', 'ru'], 'en', null]];
+  const cases = [[[], 'ru', '/ru/'], [[], null, null], [['--lang', 'en'], 'ru', null], [['--lang', 'en'], null, null], [['--lang', 'ru'], 'en', null]];
   for (const [args, chosen, target] of cases) {
     const { server, url } = await runCli(['--no-open', '--port', '0', ...args]);
     t.after(() => server.close());
-    assert.equal(sentTo(url, chosen), target, `"${args.join(' ')}" after ${chosen}`);
+    const name = `"${args.join(' ')}" after ${chosen}`;
+    const [sent, remembered] = visit(url, chosen);
+    assert.equal(sent, target, name);
+    assert.equal(remembered, args[1] === 'en' ? 'en' : chosen, name);
+    // The links of the page have no ?lang=en, and the reader must not find the guide in the other language.
+    if (args[1] === 'en') assert.deepEqual(visit(new URL('/guide.html', url), remembered), [null, 'en'], name);
   }
 });
 

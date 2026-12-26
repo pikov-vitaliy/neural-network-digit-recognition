@@ -19,11 +19,11 @@ The lab sends no drawings or models anywhere, so students can draw what they lik
 ### Five minutes to prepare
 
 1. Open the lab on the computer with the projector and press **Zoom**. The text and the diagram become larger. Press it again to go back to the normal size.
-2. Train both networks and save them with **Export model** as a spare. If time runs short in the lesson, **Import model** brings them back in a second. The charts start empty after that: a file holds only the network.
-3. Press **Reset** in both networks, so that the lesson starts from random weights.
+2. Make a spare: train one network for 12 epochs, wait for the end, save it with **Export model**, then do the same with the other. If time runs short in the lesson, **Import model** brings them back in a second. The charts start empty after that: a file holds only the network.
+3. Press **Reset** in both networks, so that the lesson starts from random weights. Leave **Fully connected** open.
 4. Draw a line on the sheet to check the mouse or the pen, then clear it.
 
-The short version of the plan below is always at hand: press **Lesson plan** at the top of the page.
+On a wide screen the short version of the plan below is always at hand: press **Lesson plan** at the top of the page.
 
 ## A lesson of 25–30 minutes
 
@@ -31,8 +31,8 @@ The short version of the plan below is always at hand: press **Lesson plan** at 
 
 1. **A network that knows nothing**, 2 minutes. Untick **Answer as I draw**, draw a large digit and ask what the network will say. Press **Recognise**, then tick **Answer as I draw** again. Take several examples below the sheet: before training the network calls every one of them a 4. The structure is there, the knowledge is not.
 2. **The path of the signal**, 3 minutes. Go through the diagram from left to right: 256 cells, 16 neurons, 12 neurons, ten answers. Choose the most probable answer and show in **How this number is made** which terms made it. Then choose a neuron of layer 1: its map shows which cells push the sum up and which pull it down.
-3. **One step**, 4 minutes. In **Teach it this picture** choose the right digit and press **One step: this is N**. The line below shows its probability before and after. Take the examples again: now the network sees this digit almost everywhere. Ask why.
-4. **The step taken apart**, 3 minutes. Press **Look inside the step** and go from the input to the new weight. The network stays as it is until **Apply this step**. If **Look inside the step** is grey, there is a held-out example on the sheet: take another one.
+3. **One step**, 4 minutes. Draw a digit again. In **Teach it this picture** choose the right one and press **One step: this is N**. The line below shows its probability before and after. Take the examples again: now the network sees this digit almost everywhere. Ask why.
+4. **A step taken apart**, 3 minutes. Press **Look inside the step**: the lab calculates the next step for the picture on the sheet. Go from the input to the new weight. The network stays as it is until **Apply this step**. If **Look inside the step** is grey, there is a held-out example on the sheet: take another one.
 5. **Training on the examples**, 3 minutes. Press **Reset**, then **Train: 12 epochs**. It takes a few seconds and ends at 90% on the training examples and 75% on the held-out ones. Draw the digit from step 1 again and compare the answers. In **Learning log** open the misread examples and let the group suggest what might have confused the network.
 
 ### The convolutional network, 10 minutes

@@ -8,7 +8,7 @@ import { IMAGE_SIZE as GRID, normalizePixels } from './image.js';
 const LUMA = [0.2126, 0.7152, 0.0722];
 const LEAST_CONTRAST = 0.08;
 const LONGEST = 12;
-/** Share of the picture. A smaller piece beside a table is a speck. */
+/** Share of the picture. A smaller piece beside a table is a speck. The contrast needs more: 0.0005 of the picture in ink. */
 const SMALLEST_DIGIT = 0.0002;
 
 /** Brightness from 0 to 1. Transparent areas get the background that the visible part contrasts with. */

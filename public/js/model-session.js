@@ -259,9 +259,10 @@ export class ModelSession {
   /** Another tab has changed the storage. A network that has learned nothing here has nothing to lose there. */
   lookAgain() {
     const { known, value } = lookUp(this.storage, this.model.storageKey);
-    if (!known || !this.trained || value === this.stored) return;
+    if (!this.trained || (known && value === this.stored)) return;
+    // Whatever has changed there, our copy may be gone. If the browser does not let us look, the next save finds out.
     this.savedVersion = null;
-    this.trouble = value === null ? null : 'conflict';
+    if (known) this.trouble = value === null ? null : 'conflict';
   }
 
   /**

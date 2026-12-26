@@ -28,7 +28,7 @@ const BUILT = {
   'cnn.at.${stage}': STAGES.map((stage) => `cnn.at.${stage}`),
   "graph.column${index}${long ? '' : 'Short'}": [0, 1, 2, 3].flatMap((index) => [`graph.column${index}`, `graph.column${index}Short`]),
   'graph.column${layer}': ['graph.column1', 'graph.column2'],
-  'map.${this.values}': ['map.addend', 'map.weight'],
+  'map.${shape}.${this.values}': ['map.cells.addend', 'map.cells.weight', 'map.bars.addend', 'map.bars.weight'],
   'save.${trouble}': ['save.notSaved', 'save.notRemoved', 'save.conflict'],
   'leave.${name}': ['leave.mlp', 'leave.cnn'],
   'teacher.${name}': LESSON.map((name) => `teacher.${name}`),

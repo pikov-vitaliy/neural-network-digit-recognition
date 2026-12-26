@@ -886,6 +886,63 @@ for (const kind of KINDS) {
     assert.equal(tab.save(), true, 'the same network in the browser is no conflict');
   });
 
+  test(`${kind}: of two tabs that save at the same moment the one that has lost its place learns about it`, () => {
+    const storage = new MemoryStorage();
+    const [first, second] = [openSession(kind, storage), openSession(kind, storage)];
+    // Both have looked at the storage before either of them writes: the second does all its work while the first is looking.
+    const read = storage.getItem;
+    storage.getItem = function getItem(name) {
+      storage.getItem = read;
+      const found = read.call(this, name);
+      teachFive(second);
+      teachFive(second);
+      return found;
+    };
+    teachFive(first);
+    assertStoredCopy(kind, first, 'the last to write is in the storage');
+    // Then the browser tells each of them about the writing of the other.
+    first.lookAgain();
+    second.lookAgain();
+    assert.deepEqual([first.saved, first.trouble], [true, null]);
+    assert.deepEqual([second.saved, second.trouble], [false, 'conflict'], 'the network is not lost: it is here, and the reader is asked');
+    assert.equal(second.network.steps, 2);
+    assert.equal(second.save({ force: true }), true);
+    assertStoredCopy(kind, second, 'the reader has kept it');
+  });
+
+  test(`${kind}: when the browser does not let the page look again, the copy no longer counts as safe`, () => {
+    const storage = new MemoryStorage();
+    const read = storage.getItem;
+    const silent = () => { throw new Error('SecurityError'); };
+    const tab = openSession(kind, storage);
+    teachFive(tab);
+    assert.equal(tab.saved, true);
+    // Another tab has reset this network, and at this very moment the storage does not answer.
+    storage.removeItem(key);
+    storage.getItem = silent;
+    tab.lookAgain();
+    assert.deepEqual([tab.saved, tab.trouble], [false, null]);
+    assert.equal(tab.save(), false);
+    assert.equal(tab.trouble, 'notSaved');
+    storage.getItem = read;
+    assert.equal(tab.save(), true);
+    assertStoredCopy(kind, tab, 'saved again as soon as the storage answers');
+
+    const other = openSession(kind, new MemoryStorage());
+    teachFive(other);
+    teachFive(other);
+    storage.setItem(key, other.storage.getItem(key));
+    tab.lookAgain();
+    assert.equal(tab.trouble, 'conflict');
+    storage.getItem = silent;
+    tab.lookAgain();
+    assert.equal(tab.trouble, 'conflict', 'the choice between two networks stays');
+    const untrained = openSession(kind, new MemoryStorage());
+    untrained.storage.getItem = silent;
+    untrained.lookAgain();
+    assert.equal(untrained.saved, true, 'a network that has learned nothing has nothing to lose');
+  });
+
   test(`${kind}: a step to weights that are too large is refused, and the network stays usable`, async () => {
     // All ten answers lie at the very edge of the range, so a step towards any of them leads over it.
     const network = create();

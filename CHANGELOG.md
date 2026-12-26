@@ -16,8 +16,8 @@ The networks, the examples and the learning rates are the same as in 1.1.0, and 
 - Every neuron of the diagram is a picture: its cells show what each input adds to the sum and what it subtracts. The lines lead from the chosen neuron back to the drawing.
 - **How this number is made** shows the largest terms of a sum, all of them on a map and all of them in a table.
 - The convolutional network shows all the maps of a stage at once. The window, the filter and their products are shown side by side, and the animation starts at the cell with the largest number, not in an empty corner.
-- Charts of the loss and the accuracy, a table of all epochs, and the held-out examples the network misreads: press one to open it on the sheet.
-- The answer of the other network to the same drawing stands next to the answer of the open one.
+- Charts of the loss and the accuracy, a table of the epochs, and the held-out examples the network misreads: press one to open it on the sheet.
+- When both networks have been trained, the answer of the other one to the same drawing stands next to the answer of the open one.
 - Training of the fully connected network can now be stopped too. A new run continues the log, which keeps the last 100 epochs.
 - The drawing stays after a reload and after a change of the language, while the tab is open.
 - Drawing with the keyboard, undo with Ctrl+Z, a picture from the clipboard with Ctrl+V.
@@ -33,7 +33,7 @@ The networks, the examples and the learning rates are the same as in 1.1.0, and 
 - Two tabs could overwrite each other's network. Now the page asks which one to keep.
 - If the browser could not save a network, the page did not say so.
 - The local server and the static copy now handle folders with an index page, the file types `.jpg`, `.webp`, `.woff2` and `.txt`, and addresses such as `//` and `/a:b`. A link inside the folder can no longer lead the server outside it.
-- `npm run build:site` prepares all files first and then replaces them one by one. It refuses to write into the sources or into a folder that holds another site.
+- `npm run build:site` prepares all files first and then replaces them one by one. It refuses to write into the sources. `dist/site/` is always rebuilt, any other folder has to be empty or hold an earlier build of the lab. The list of its files, `site-files.json`, stays with the build: the next one removes what the lab has given up and stops before it overwrites a file of yours.
 
 ### For developers
 

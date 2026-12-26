@@ -38,8 +38,8 @@ The browser opens by itself. Press Ctrl+C in the terminal to stop the lab: closi
 
 | Option | What it does |
 |---|---|
-| `--lang en`, `--lang ru` | Open the English or the Russian page. Without it the page opens in the language you last chose there, or in English the first time |
-| `--port N` | The first port to try, 4173 by default. If it is taken, the next ones are tried, ten in all. `--port 0` takes any free port |
+| `--lang en`, `--lang ru` | Open the English or the Russian page. Without it the page opens in the language you last chose, or in English the first time |
+| `--port N` | The first port to try, 4173 by default. If it is taken, the next ones are tried, up to ten in all. `--port 0` takes any free port |
 | `--no-open` | Start without opening a browser |
 | `--version`, `--help` | Print the version or the options |
 
@@ -108,7 +108,7 @@ npm test
 
 `src/shared/` holds the networks and the code that prepares the picture, `public/js/` the page scripts, `src/pages/` and `public/js/locales/` the texts, `src/server.js` and `src/cli.js` the local server and the command. The page of the guide is built from `docs/student-guide.md` and `docs/student-guide.ru.md`.
 
-`scripts/verify-lab.py`, `verify-cnn.py` and `verify-page.py` test the page in a real browser. They need Python with Playwright and a running lab, and `verify-page.py` also needs a running lab of version 1.1.0; `--help` prints their options. Records of the earlier audits are in [docs/audits](docs/audits/codex/README.md), in Russian.
+`scripts/verify-lab.py`, `verify-cnn.py` and `verify-page.py` test the page in a real browser. They need Python with Playwright and its browser (`python -m playwright install chromium`) and a running lab; `verify-page.py` also needs a running lab of version 1.1.0. `--help` prints their options and the addresses they expect. Records of the earlier audits are in [docs/audits](docs/audits/codex/README.md), in Russian.
 
 ## If it does not start
 

@@ -4,6 +4,17 @@ import { readColors } from './stage-canvas.js';
 
 const STAGES = ['input', 'sum', 'activation', 'loss', 'gradient', 'weight'];
 const STAGE_MS = 3200;
+/** Below this a number of the computer loses its digits one by one. */
+const SMALLEST_FULL = 2 ** -1022;
+
+/**
+ * The loss is worked out from the sums. The probability of the picture is rounded and may be 0 there, so it is taken back
+ * from the loss, unless so few of its digits are left that its logarithm would be another number.
+ */
+export function lossFormula(loss) {
+  const share = Math.exp(-loss);
+  return share < SMALLEST_FULL ? `L = ln(Σ exp(z)) − z = ${fixed(loss, 6)}` : `L = −ln(p) = −ln(${precise(share, 6)}) = ${fixed(loss, 6)}`;
+}
 
 /** One training step taken apart. The step is computed first and is applied only at the end, if the teacher wants it. */
 export class TeacherView {
@@ -49,13 +60,11 @@ export class TeacherView {
     const z = plan.sums[layer][target];
     const bias = plan.network.layers[layer].biases[target];
     const input = plan.forward.activations[layer][source];
-    // The loss is worked out from the sums. The probability of the picture is rounded and may be 0 there, so it is taken back from the loss.
-    const share = Math.exp(-plan.loss);
     return {
       input: () => this.text.t('teacher.inputCount', { n: plan.input.filter((value) => value > 0).length }),
       sum: () => `z = Σ(w × a) + b = ${fixed(z - bias, 6)} + (${fixed(bias, 6)}) = ${fixed(z, 6)}`,
       activation: () => `a = ${layer === 2 ? 'softmax(z)' : '1 / (1 + exp(−z))'} = ${precise(plan.forward.activations[layer + 1][target], 6)}`,
-      loss: () => (share > 0 ? `L = −ln(p) = −ln(${precise(share, 6)}) = ${fixed(plan.loss, 6)}` : `L = ln(Σ exp(z)) − z = ${fixed(plan.loss, 6)}`),
+      loss: () => lossFormula(plan.loss),
       gradient: () => `∂L/∂w = δ × a = ${precise(plan.deltas[layer][target], 6)} × ${fixed(input, 6)} = ${precise(change.gradient, 6)}`,
       weight: () => `w − η × ∂L/∂w = ${fixed(change.oldWeight, 6)} − ${fixed(change.learningRate)} × (${precise(change.gradient, 6)}) = ${fixed(change.newWeight, 6)}`,
     }[STAGES[this.stage]]();

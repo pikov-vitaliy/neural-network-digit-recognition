@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 const { Announcer, Notice } = await import('../public/js/messages.js');
 const { enable, press, pressOnce, reveal, show } = await import('../public/js/dom.js');
 const { TeachPanel } = await import('../public/js/teach-panel.js');
+const { lossFormula } = await import('../public/js/teacher-view.js');
+const { precise } = await import('../public/js/format.js');
 
 const event = (type, fields = {}) => Object.assign(new Event(type, { cancelable: true }), fields);
 
@@ -235,4 +237,14 @@ test('the page says why there is nothing to teach', (t) => {
   }
   show({ result: { prediction: 2 }, ready: true, session: { kind: 'mlp', busy: false, mode: 'training' }, lastStep: { label: 2, before: 0.1, after: 0.25, loss: 2.302585 } });
   assert.equal(note.textContent, 'teach.done 2 10.00% 25.00% 2.3026');
+});
+
+/* The step taken apart */
+
+test('the loss is shown as −ln(p) only while the logarithm of the shown p gives this loss', () => {
+  assert.equal(lossFormula(0), 'L = −ln(p) = −ln(1.000000) = 0.000000');
+  assert.equal(lossFormula(1.7), `L = −ln(p) = −ln(${precise(Math.exp(-1.7), 6)}) = 1.700000`);
+  // The smallest number with all its digits is e^−708.396; from there on they go one by one, and at 745.2 it is 0.
+  assert.equal(lossFormula(708), 'L = −ln(p) = −ln(3.308e−308) = 708.000000');
+  for (const loss of [709, 745, 746, 1e6]) assert.equal(lossFormula(loss), `L = ln(Σ exp(z)) − z = ${loss}.000000`);
 });

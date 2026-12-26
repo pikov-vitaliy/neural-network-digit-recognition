@@ -177,8 +177,7 @@ function renderSheet() {
 /** The buttons of the model and the reason why the browser does not keep it. */
 function renderSaved() {
   const { busy, trouble } = session();
-  for (const id of ['export-model', 'import-model']) byId(id).disabled = busy || !ready();
-  byId('reset-model').disabled = busy;
+  for (const id of ['export-model', 'import-model', 'reset-model']) byId(id).disabled = busy;
   byId('save-note').hidden = trouble === null;
   byId('save-choice').hidden = trouble !== 'conflict';
   for (const id of ['save-mine', 'save-other']) byId(id).disabled = busy;
@@ -251,6 +250,8 @@ function look(current) {
 async function train() {
   const name = kind;
   const current = sessions[name];
+  // A second press before the button has become "Stop".
+  if (current.busy) return;
   const extra = extras[name];
   const progress = { cycle: 0 };
   // With "Answer as I draw" off only the sheet that already has an answer is followed.
@@ -543,6 +544,7 @@ for (const [name, item] of Object.entries(sessions)) {
   if (view?.modes?.[name] === 'recognition') item.setMode('recognition');
   if (item.loadError) notice.show(errorText(item.loadError));
 }
+if (!local) notice.show(t('error.storageClosed'));
 setLive(view?.live !== false);
 const restored = input.setState(view?.sheet, []);
 const untouched = input.version;
@@ -551,8 +553,8 @@ try {
   samples = await loadDataset();
   for (const item of Object.values(sessions)) item.setSamples(samples);
   gallery.fill(samples);
-  // The reader may have drawn something while the examples were on their way.
-  if (!restored && input.version === untouched && !input.setState(view?.sheet, samples)) {
+  // The reader may have drawn something or chosen a picture while the examples were on their way.
+  if (!restored && !input.loading && input.version === untouched && !input.setState(view?.sheet, samples)) {
     input.showSample(samples.find(({ label, split }) => label === FIRST_DIGIT && split === 'train'), { keep: false });
   }
 } catch (error) {

@@ -7,9 +7,13 @@
   function read(key) {
     try { return localStorage.getItem(key); } catch (error) { return null; }
   }
-  // English is the language of the address without /ru/. A reader who has chosen Russian goes on there,
-  // unless the address itself asks for English: that is how the choice travels when nothing can be stored.
-  if (root.lang === 'en' && read('digit-lab-language') === 'ru' && !/[?&]lang=en\b/.test(location.search)) {
+  // An address that asks for English is a choice too: the next page of the lab has no such address.
+  var english = root.lang === 'en' && /[?&]lang=en\b/.test(location.search);
+  if (english) {
+    try { localStorage.setItem('digit-lab-language', 'en'); } catch (error) { /* reason: nothing can be stored, so there is no other choice to remember */ }
+  }
+  // English is the language of the address without /ru/. A reader who has chosen Russian goes on there.
+  if (root.lang === 'en' && !english && read('digit-lab-language') === 'ru') {
     location.replace('/ru' + location.pathname + location.hash);
     return;
   }

@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { normalizePixels } from '../src/shared/image.js';
-import { encodePng } from '../src/shared/png.js';
+import { encodePng } from './png.js';
 import { ALTERNATE_GLYPHS, GLYPHS } from '../src/shared/glyphs.js';
 
 function randomGenerator(seed) {

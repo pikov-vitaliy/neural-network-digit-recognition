@@ -58,6 +58,8 @@ test('a damaged set is refused as a whole', () => {
     ['another split', withSample({ split: 'test' })],
     // Beside the full hundred: the numbers in both parts are right.
     ...['test', 'toString'].map((split) => [`one more example in "${split}"`, manifest(({ samples }) => { samples.push({ ...samples[0], id: 'extra', split }); })]),
+    // A list of one name turns into this very name as soon as something treats it as a text.
+    ...['train', 'validation'].map((split) => [`one more example with the split in a list: ${split}`, manifest(({ samples }) => { samples.push({ ...samples[58], id: 'extra', split: [split] }); })]),
     ['a null instead of an example', manifest(({ samples }) => { samples[57] = null; })],
     ['a number instead of an example', manifest(({ samples }) => { samples[57] = 5; })],
     ['not base64', withSample({ pixels: '*'.repeat(344) })], ['pixels null', withSample({ pixels: null })],

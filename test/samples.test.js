@@ -4,7 +4,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
 import { dilatePixels, generateDataset } from '../scripts/generate-samples.js';
-import { encodePng } from '../src/shared/png.js';
+import { encodePng } from '../scripts/png.js';
 import { readPng } from './support/read-png.js';
 
 const dataset = generateDataset();

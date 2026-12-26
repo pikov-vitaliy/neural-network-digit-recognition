@@ -719,7 +719,7 @@ def fingerprint():
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="Browser acceptance of the convolutional network. DIGIT_LAB_URL is the address of the lab.")
+    parser = argparse.ArgumentParser(description="Browser acceptance of the convolutional network. DIGIT_LAB_URL is the address of the lab, by default http://127.0.0.1:4173/.")
     parser.add_argument("--only", help="names of the scenarios, separated by commas: " + ", ".join(SCENARIOS))
     parser.add_argument("--out", help="folder for the report and the pictures of failures (default: a new temporary one)")
     options = parser.parse_args()

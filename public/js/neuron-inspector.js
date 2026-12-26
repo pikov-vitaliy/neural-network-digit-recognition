@@ -75,7 +75,8 @@ export class NeuronInspector {
 
   /** Pixels keep their places in the picture. Neurons have no places, so they come as a list of bars. */
   paintMap() {
-    write(byId('neuron-map-note'), this.text.t(`map.${this.values}`));
+    const shape = this.neuron && this.neuron.layer !== 1 ? 'bars' : 'cells';
+    write(byId('neuron-map-note'), this.text.t(`map.${shape}.${this.values}`));
     const canvas = byId('neuron-map');
     const { clientWidth: width, clientHeight: height } = canvas;
     if (!this.neuron || !width) return;

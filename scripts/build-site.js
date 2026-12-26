@@ -3,15 +3,25 @@
 // The page asks only for its own files, so any static server works, from the root of a domain.
 // Usage: node scripts/build-site.js [folder] [--check]   (default dist/site; --check only looks at the path)
 // The folder is either inside dist/ of the project or outside the project. Sources and links are refused.
-// The files of the owner stay, also those inside our folders: only files known by name are replaced or removed.
-import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync } from 'node:fs';
+// The files of the owner stay, also those inside our folders: only files an earlier build has put there are replaced
+// or removed. An owner's file where the site needs its own stops the build before anything has changed.
+import {
+  copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync,
+} from 'node:fs';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Files of version 1.1.0 that the lab has no more. A file taken out of public/ or src/shared/ later belongs here too.
-const GONE = ['cnn.css', 'cnn-lab.css', 'js/cnn-lab.js', 'guide/cnn.png', 'guide/mlp.png'];
-// An earlier build is a folder with all three: a js/app.js alone may belong to any site.
-const EARLIER = ['js/app.js', 'shared/neural-network.js', 'samples/manifest.json'];
+/** Every build leaves the list of its files here, so the next one knows which files are its own. */
+const LIST = 'site-files.json';
+/** What 1.1.0 put on a site. It left no list. */
+const FILES_1_1 = [
+  'index.html', 'guide.html', 'styles.css', 'guide.css', 'cnn.css', 'cnn-lab.css', 'favicon.svg', 'og-image.jpg', 'guide/cnn.png', 'guide/mlp.png',
+  ...['app', 'cnn-lab', 'cnn-view', 'dataset', 'input-controller', 'lab-state', 'model-store', 'network-view', 'teacher-view', 'training'].map((name) => `js/${name}.js`),
+  ...['classes', 'cnn-network', 'image', 'neural-network', 'png'].map((name) => `shared/${name}.js`),
+  'samples/manifest.json', ...Array.from({ length: 100 }, (_, index) => `samples/digit-${Math.floor(index / 10)}-0${index % 10}.png`),
+];
+/** A build of 1.1.0 is a folder with all three: a js/app.js alone may belong to any site. */
+const MARKS_1_1 = ['js/app.js', 'shared/neural-network.js', 'samples/manifest.json'];
 const HOST_FILES = ['.htaccess', 'robots.txt', 'sitemap.xml'];
 const REQUIRED = ['index.html', 'ru/index.html', 'guide.html', 'ru/guide.html', 'styles.css', 'og-image.jpg',
   'og-image.ru.jpg', 'js/app.js', 'js/locales/en.js', 'js/locales/ru.js', 'fonts', 'shared/neural-network.js', 'samples/manifest.json'];
@@ -58,34 +68,67 @@ function siteFiles() {
 
 const same = (one, other) => readFileSync(one).equals(readFileSync(other));
 
-function assertSafe() {
+function assertPath(target) {
   const project = canonical(root);
-  const target = canonical(out);
-  const dist = canonical(join(root, 'dist'));
   if (dirname(target) === target) throw new Error(`The output folder is the root of a drive: ${out}`);
   if (inside(project, target)) throw new Error(`The output folder must not contain the project: ${out}`);
-  if (inside(target, project) && !inside(target, dist)) throw new Error(`Inside the project only dist/ can take the output: ${out}`);
+  if (inside(target, project) && !inside(target, canonical(join(root, 'dist')))) throw new Error(`Inside the project only dist/ can take the output: ${out}`);
   if (target !== (process.platform === 'win32' ? out.toLowerCase() : out)) throw new Error(`The path to the output folder goes through a link: ${out}`);
-  if (!existsSync(out)) return;
-  const present = filesOf(out, 'output folder');
-  if (target === canonical(join(root, 'dist', 'site')) || EARLIER.every((name) => present.includes(name))) return;
-  // A first build that broke off may have left some files without the three. They are the very files of the project.
-  const site = siteFiles();
-  if (present.some((name) => !HOST_FILES.includes(name) && !(Object.hasOwn(site, name) && same(site[name], join(out, name))))) {
-    throw new Error(`The output folder is not empty and holds no earlier build of the lab (${EARLIER.join(', ')}): ${out}`);
-  }
 }
 
-function build() {
+/** The files an earlier build has put there, or null when there was none. */
+function earlierFiles(present) {
+  if (!present.includes(LIST)) return MARKS_1_1.every((name) => present.includes(name)) ? FILES_1_1 : null;
+  const path = join(out, LIST);
+  let names;
+  try {
+    names = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (cause) {
+    throw new Error(`Cannot read the list of the earlier build: ${path} (${cause.message})`, { cause });
+  }
+  if (!Array.isArray(names) || !names.every((name) => typeof name === 'string')) throw new Error(`This is not a list of the earlier build: ${path}`);
+  return names;
+}
+
+/** A file on the way to `name`, or a folder in its place. */
+function obstacle(name) {
+  const parts = name.split('/');
+  for (let count = 1; count <= parts.length; count += 1) {
+    const path = join(out, ...parts.slice(0, count));
+    const entry = lstatSync(path, { throwIfNoEntry: false });
+    if (!entry) return null;
+    if (entry.isDirectory() !== count < parts.length) return path;
+  }
+  return null;
+}
+
+/** Looks at the output folder and changes nothing. Returns the files of the earlier build that are still there. */
+function inspect(site) {
+  const target = canonical(out);
+  assertPath(target);
+  if (!existsSync(out)) return [];
+  const present = filesOf(out, 'output folder');
+  const own = target === canonical(join(root, 'dist', 'site'));
+  const earlier = earlierFiles(present) ?? (own ? FILES_1_1 : null);
+  // A build that broke off may have left some files without a list. They are the very files of the project.
+  const strange = present.filter((name) => name !== LIST && !earlier?.includes(name) && !(Object.hasOwn(site, name) && same(site[name], join(out, name))));
+  if (!earlier && strange.some((name) => !HOST_FILES.includes(name))) {
+    throw new Error(`The output folder is not empty and holds no earlier build of the lab: ${out}`);
+  }
+  const inTheWay = [...new Set([...strange.filter((name) => !own && Object.hasOwn(site, name)), ...[...Object.keys(site), LIST].map(obstacle).filter(Boolean)])];
+  if (inTheWay.length) throw new Error(`The site needs these places, and what is there now is not from an earlier build: ${inTheWay.join(', ')}. Nothing was changed in ${out}`);
+  return (earlier ?? []).filter((name) => present.includes(name));
+}
+
+function build(site, earlier) {
   const missing = REQUIRED.filter((name) => !existsSync(name.startsWith('shared/') ? join(root, 'src', name) : join(root, 'public', name)));
   if (missing.length) throw new Error(`The project lacks ${missing.join(', ')}. Nothing was changed in ${out}`);
-  const site = siteFiles();
   mkdirSync(dirname(out), { recursive: true });
   // Next to the site, so that every file gets to its place by one renaming on the same disk.
   const ready = mkdtempSync(`${out}.new-`);
   try {
     prepare(site, ready);
-    putInPlace(Object.keys(site), ready);
+    putInPlace(Object.keys(site), earlier, ready);
     console.log(`Static copy: ${out} (${Object.keys(site).length} files)`);
   } finally {
     removeTemporary(ready);
@@ -105,14 +148,24 @@ function prepare(site, ready) {
   }
 }
 
-function putInPlace(names, ready) {
-  let name;
+function putInPlace(names, earlier, ready) {
+  const gone = earlier.filter((name) => !names.includes(name));
+  const move = (name) => {
+    mkdirSync(dirname(join(out, name)), { recursive: true });
+    renameSync(join(ready, name), join(out, name));
+  };
+  const writeList = (list) => {
+    writeFileSync(join(ready, LIST), `${JSON.stringify(list, null, 1)}\n`);
+    move(LIST);
+  };
+  let name = LIST;
   try {
-    for (name of names) {
-      mkdirSync(dirname(join(out, name)), { recursive: true });
-      renameSync(join(ready, name), join(out, name));
-    }
-    for (name of GONE) rmSync(join(out, name), { force: true });
+    // Should this build break off, the next one has to know the files of both. A first build has nothing to tell from its own files yet.
+    if (earlier.length) writeList([...names, ...gone]);
+    for (name of names) move(name);
+    for (name of gone) rmSync(join(out, name), { force: true });
+    name = LIST;
+    writeList(names);
   } catch (error) {
     throw new Error(`Stopped at ${name}: ${error.message}\n${out} is only partly updated. Remove the cause and run the build again.`, { cause: error });
   }
@@ -129,9 +182,10 @@ function removeTemporary(folder) {
 }
 
 try {
-  assertSafe();
+  const site = siteFiles();
+  const earlier = inspect(site);
   if (checkOnly) console.log(`The path is fine: ${out}`);
-  else build();
+  else build(site, earlier);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

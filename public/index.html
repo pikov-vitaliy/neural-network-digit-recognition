@@ -235,8 +235,8 @@
         </div>
       </div>
       <details id="history-details" hidden>
-        <summary>All epochs as a table</summary>
-        <div class="scroll"><table class="data"><caption class="unseen">All epochs as a table</caption><thead><tr><th scope="col">Epoch</th><th scope="col">Steps</th><th scope="col">Training loss</th><th scope="col">Training accuracy</th><th scope="col">Held-out accuracy</th></tr></thead><tbody id="history-body"></tbody></table></div>
+        <summary>The epochs as a table</summary>
+        <div class="scroll"><table class="data"><caption class="unseen">The epochs as a table</caption><thead><tr><th scope="col">Epoch</th><th scope="col">Steps</th><th scope="col">Training loss</th><th scope="col">Training accuracy</th><th scope="col">Held-out accuracy</th></tr></thead><tbody id="history-body"></tbody></table></div>
       </details>
     </section>
   </main>
@@ -315,7 +315,7 @@
         <li><strong>Draw a digit.</strong> Ask the group what the network will say before the answer appears. To hold it back, untick “Answer as I draw”. Then press “Recognise” and tick it again.</li>
         <li><strong>Show that it is guessing.</strong> The weights are random at first. Open the most probable digit and look at the sum behind it.</li>
         <li><strong>Correct it once.</strong> Choose the right digit and make one training step. Compare the probabilities before and after. Then take other digits from the examples: the network now sees the same digit in them too. One picture is not enough.</li>
-        <li><strong>Take the step apart.</strong> Open “Look inside the step” and go from the input to the new weight. Nothing changes until the last button.</li>
+        <li><strong>Take a step apart.</strong> Open “Look inside the step”: it calculates the next step for the picture on the sheet. Go from the input to the new weight. Nothing changes until the last button.</li>
         <li><strong>Train on the examples.</strong> Twelve epochs take a few seconds. Compare the training examples with the held-out ones and ask why the two lines differ.</li>
         <li><strong>Open any number.</strong> Choose a neuron of layer 1 in the diagram. The map shows which pixels push its sum up and which pull it down.</li>
         <li><strong>Switch to the convolutional network.</strong> The drawing stays, but this network learns separately. Follow the window through the stages and compare the two answers.</li>

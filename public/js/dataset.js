@@ -40,7 +40,7 @@ function readSample(sample) {
     throw new LabError('examplesDamaged', { id, cause });
   }
   const texts = [id, file, pixels].every((value) => typeof value === 'string' && value !== '');
-  if (!texts || bytes.length !== 256 || !DIGITS.includes(label) || !Number.isInteger(variant) || !Object.hasOwn(PARTS, split)) {
+  if (!texts || bytes.length !== 256 || !DIGITS.includes(label) || !Number.isInteger(variant) || !Object.keys(PARTS).includes(split)) {
     throw new LabError('examplesDamaged', { id });
   }
   return { ...sample, bytes, input: prepareGalleryPixels(bytes) };

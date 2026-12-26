@@ -18,7 +18,7 @@ Start with the [first ten minutes](#first-ten-minutes), then try the [experiment
 | 4 | **Training** | Training on the examples, the loss and the accuracy |
 | 5 | **How this number is made** | The calculation behind the neuron you have chosen |
 | 6 | **Teach it this picture** | One training step on the picture from the sheet |
-| 7 | **Learning log** | Charts of all epochs, misread examples, saving and loading a network |
+| 7 | **Learning log** | Charts of the loss and the accuracy, misread examples, saving and loading a network |
 
 On a narrow screen the parts stand one below another. While the answer is out of sight, it is repeated at the bottom of the screen.
 
@@ -39,6 +39,8 @@ On a narrow screen the parts stand one below another. While the answer is out of
 The network does not get the sheet itself. The lab finds the digit on it, scales it to 12 cells along its longer side and centres it in a 16 × 16 grid. So the network gets a digit of the same size in the middle, however large the drawing is and wherever it is on the sheet.
 
 ## First ten minutes
+
+The lab remembers its networks. If it has been used in this browser before, press **Reset** in the **Learning log** of both networks to start from the beginning, then open **Fully connected**.
 
 1. Press a few digits below the sheet. The network answers at once, but it is guessing: its weights are random numbers.
 2. Draw a digit of your own. In **Teach it this picture** choose which digit it really is and press **One step: this is N**. The line below says how the probability of that digit has changed.
@@ -68,7 +70,7 @@ The whole network is 4,408 weights and 38 biases. What it has learned is in thes
 
 ![A neuron of the first layer: its map and its sum](../public/guide/number.en.png "The sum of one neuron")
 
-The table shows the five largest terms, the rest in one line, the bias, the sum and the signal. The map beside it shows every term. For layer 2 and for an answer the terms are bars. For a neuron of layer 1 the map has the same layout as the picture, so you can see which cells push the sum up and which pull it down. The switch **w** shows only the weights: they do not depend on the drawing.
+The table shows the five largest terms, whatever their sign, the rest in one line, the bias, the sum and the signal. The map beside it shows every term. For layer 2 and for an answer the terms are bars. For a neuron of layer 1 the map has the same layout as the picture, so you can see which cells push the sum up and which pull it down. The switch **w** shows only the weights: they do not depend on the drawing.
 
 ### How the network learns
 
@@ -97,7 +99,7 @@ This network looks at the picture through a window of 3 × 3 cells. The window h
 5. **Flatten**. The small maps are written out as one row of 256 numbers.
 6. **Answer**. For each digit the 256 numbers are multiplied by its weights and added up together with its bias. Softmax turns the ten sums into probabilities.
 
-Press the name of a stage, and the window goes to it and keeps moving. To stop it, press a cell of a map. The cells are small, so it is easier to set the exact place in the fields **Map**, **Row** and **Column**. **How this number is made** shows the numbers of the window, the filter, the products and the sum. After a training step, **See what the step did to one weight** shows a weight of the filter before and after it.
+Press the name of a stage, and the window goes to it. A press on a cell of a map stops the window, **Play** starts it again. The cells are small, so it is easier to set the exact place in the fields **Map**, **Row** and **Column**. **How this number is made** shows the numbers of the window, the filter, the products and the sum. After you teach the network one picture, **See what the step did to one weight** shows a weight of the filter before and after the step, and at the stage **Answer** a weight of the answer.
 
 ### How it differs from the fully connected network
 
@@ -123,7 +125,7 @@ Draw a small digit in a corner of the sheet and find the input in **Inside the n
 
 ### Experiment 2. Two networks on equal terms
 
-Reset both networks and train each for 12 epochs. Draw ten digits of your own. Which network is right more often?
+Reset both networks and train each for 12 epochs. Wait until the first one has finished: opening the other network stops the training. Draw ten digits of your own. Which network is right more often?
 
 ### Experiment 3. Large, small and slanted
 
@@ -165,7 +167,7 @@ A step fits the weights to one picture. To read many different pictures, the net
 
 ### What does the network learn from?
 
-The set has 100 pictures of 16 × 16 made by a program: ten variants of each digit with different shifts, slants, stroke thickness and noise. The network learns from 80 of them. The other 20 are held out: they are used to check it and never change a weight. The set is very small, so high accuracy on it does not mean that the network can read everyone's handwriting.
+The set has 100 pictures of 16 × 16 made by a program: ten variants of each digit with different shifts, slants, stroke thickness and noise. The network learns from 80 of them. The other 20 are held out: they are used to check it, and the lab does not let the network learn from them. The set is very small, so high accuracy on it does not mean that the network can read everyone's handwriting.
 
 ### Where is the intelligence here?
 

@@ -107,9 +107,10 @@ export function cleanHistory(rows, steps) {
       epoch: row.epoch, steps: row.steps, loss: row.loss,
       trainAccuracy: row.trainAccuracy ?? row.train, validationAccuracy: row.validationAccuracy ?? row.validation,
     };
-    // Every epoch makes at least one step, so a number above the steps is not an epoch of this network.
-    const valid = Number.isSafeInteger(entry.epoch) && entry.epoch > (clean.at(-1)?.epoch ?? 0) &&
-      Number.isSafeInteger(entry.steps) && entry.steps >= entry.epoch && entry.steps <= steps &&
+    const last = clean.at(-1) ?? { epoch: 0, steps: 0 };
+    // Every epoch makes at least one step, so the steps grow at least as fast as the epochs.
+    const valid = Number.isSafeInteger(entry.epoch) && entry.epoch > last.epoch &&
+      Number.isSafeInteger(entry.steps) && entry.steps - last.steps >= entry.epoch - last.epoch && entry.steps <= steps &&
       Number.isFinite(entry.loss) && entry.loss >= 0 &&
       [entry.trainAccuracy, entry.validationAccuracy].every((accuracy) =>
         Number.isFinite(accuracy) && accuracy >= 0 && accuracy <= 1);

@@ -459,6 +459,12 @@ def language_memory(lab):
     equal(look(other)["lang"], "ru", "the choice holds in a new tab")
     visit(page, "/?lang=en")
     equal((look(page)["lang"], look(page)["path"]), ("en", "/?lang=en"), "?lang=en opens the English page")
+    with context.expect_page() as opened:
+        page.click('nav a[href="/guide.html"], header a[href="/guide.html"]')
+    opened.value.wait_for_load_state()
+    equal((opened.value.url, opened.value.evaluate("() => document.documentElement.lang")), (URL + "/guide.html", "en"), "the guide opened from there is in English")
+    visit(page, "/")
+    equal(look(page)["lang"], "en", "and so is the lab opened from the guide")
     visit(page, "/ru/")
     page.click("#language")
     page.wait_for_url(URL + "/")
@@ -800,7 +806,8 @@ def quick_restart(lab):
           const frame = () => new Promise((done) => requestAnimationFrame(done));
           const button = document.querySelector('#train-all');
           const running = () => button.classList.contains('running');
-          button.click();
+          // A double click: the second press comes before the button has changed.
+          button.click(); button.click();
           for (let count = 0; !document.querySelector('#history-body tr'); count += 1) {
             if (count > 600) throw new Error('No epoch has finished');
             await frame();
@@ -863,6 +870,7 @@ Storage.prototype.setItem = function (key, value) { if (this !== window.localSto
 FORBIDDEN = """Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Access is denied', 'SecurityError'); } });"""
 ALL_FORBIDDEN = FORBIDDEN + FORBIDDEN.replace("localStorage", "sessionStorage")
 WARNING = "Your browser could not save the model. Export it before you close the page."
+CLOSED = "This browser does not let the page keep anything, so a trained network is lost when the page is closed. Export it if you need it."
 
 
 def no_storage(lab):
@@ -873,6 +881,7 @@ def no_storage(lab):
         page = lab.open("/", context)
         now = look(page)
         equal((now["saveNote"], now["digit"] is not None), ("", True), f"{name}: the page opens and answers")
+        equal(now["notice"], CLOSED if "forbidden" in name else "", f"{name}: a storage that is closed altogether is told about at once")
         page.click("#teach-step")
         after = look(page)
         equal((after["saveNote"], after["chooses"]), (WARNING, False), f"{name}: the warning is visible after a step, and there is nothing to choose from")
@@ -923,6 +932,58 @@ def no_storage(lab):
     page.evaluate("() => { window.storageFull = false; }")
     press_step(page)
     equal((look(page)["saveNote"], json.loads(raw(page, CNN))["model"]["steps"]), ("", 3), "with space again the network is saved and the warning goes away")
+
+
+def no_examples(lab):
+    """Without its examples the lab does not train, but it reads drawings, and the saved networks can be taken away and replaced."""
+    trained = lab.data["trained"]
+    lab.expected += ["net::ERR_FAILED", "Failed to load resource"]
+    for name, answer, reason in [
+        ("unavailable", lambda route: route.abort(), "The examples did not load"),
+        ("damaged", lambda route: route.fulfill(json={"imageSize": 16, "samples": []}), "The set of examples is damaged"),
+    ]:
+        context = lab.context()
+        page = lab.page(context)
+        page.route("**/samples/manifest.json", answer)
+        visit(page, "/")
+        put(page, trained)
+        page.reload()
+        ready(page)
+        check(reason in notice(page, name), f"{name}: the page says so")
+        for kind in KEYS:
+            page.click(f"#tab-{kind}")
+            draw(page, FIVE)
+            now = look(page)
+            equal((now["digit"], page.is_enabled("#train-all")), (5, False), f"{name}, {kind}: a drawing is read, there is nothing to train on")
+            stored = json.loads(raw(page, KEYS[kind]))
+            file = json.loads(download(page, "#export-model"))
+            equal(file, stored["model"] if kind == "cnn" else {key: value for key, value in stored.items() if key != "history"}, f"{name}, {kind}: the saved network can be exported")
+            page.click("#reset-model")
+            page.click("#reset-go")
+            settle(page)
+            give_model(page, json.dumps(file))
+            wait(page, lambda: raw(page, KEYS[kind]), "the network from the file")
+            equal((look(page)["digit"], look(page)["shares"]), (5, now["shares"]), f"{name}, {kind}: a network from a file works too")
+
+
+def late_examples(lab):
+    """What the reader has begun while the examples were on their way is not taken over by the first example."""
+    page = lab.page()
+    waiting = []
+    page.route("**/samples/manifest.json", lambda route: waiting.append(route))
+    # The picture is decoded only after the examples have come.
+    page.add_init_script("""const decode = window.createImageBitmap;
+      window.createImageBitmap = async (...values) => { await new Promise((done) => { window.decodeNow = done; }); return decode(...values); };""")
+    page.goto(URL + "/")
+    wait(page, lambda: waiting, "the request for the examples")
+    give_picture(page, base64.b64decode(page.evaluate(PICTURE, clean_picture(SEVEN))), "seven.png")
+    wait(page, lambda: page.evaluate("() => Boolean(window.decodeNow)"), "the picture to be chosen")
+    waiting[0].continue_()
+    ready(page)
+    equal((look(page)["sheet"], look(page)["digit"]), ("The sheet is empty", None), "the examples have come, and the sheet still waits for the picture")
+    page.evaluate("() => window.decodeNow()")
+    now = wait(page, lambda: (lambda state: state if "seven.png" in state["sheet"] else None)(look(page)), "the picture on the sheet")
+    check(now["digit"] is not None and not now["notice"], "the picture gets its answer", now["digit"])
 
 
 CONFLICT = "The browser holds another model of this network, saved in another tab. The one on this page is not saved."
@@ -1387,7 +1448,7 @@ def guide(lab):
 
 def links(lab):
     """Every link of the four pages to the lab itself leads to a page, a file or a section that is there."""
-    ids = lambda address: set(re.findall(r'\sid="([^"]+)"', fetch(address).decode("utf-8")))
+    contents = {}
     checked = 0
     for path in ("/", "/ru/", *(path for path, _ in GUIDES)):
         page = lab.page()
@@ -1399,19 +1460,27 @@ def links(lab):
                 check(target.startswith("https://"), f"{path}: a link to another place is a safe one", address)
                 continue
             try:
-                there = not anchor or anchor in ids(target)
+                if target not in contents:
+                    contents[target] = fetch(target)
             except CannotCheck as error:
                 check(False, f"{path}: the link opens", error)
                 continue
             checked += 1
-            check(there, f"{path}: the link leads to a section that is there", address)
+            there = not anchor or f' id="{anchor}"'.encode() in contents[target]
+            check(there and contents[target], f"{path}: the link leads to a page and a section that are there", address)
     check(checked > 40, "there were links to look at", checked)
+    try:
+        fetch(URL + "/no-such-page.html")
+        check(False, "a page that is not there does not open")
+    except CannotCheck:
+        check(True, "a page that is not there does not open")
 
 
 SCENARIOS = {
     "language-switch": language_switch, "language-memory": language_memory, "theme-clock": theme_clock, "theme-choice": theme_choice,
     "pictures": pictures, "refused-pictures": refused_pictures, "live-answer": live_answer, "upgrade": upgrade, "old-files": old_files,
     "refused-files": refused_files, "stop-training": stop_training, "stop-inside-epoch": stop_inside_epoch, "quick-restart": quick_restart, "reset": reset, "no-storage": no_storage,
+    "no-examples": no_examples, "late-examples": late_examples,
     "two-tabs": two_tabs, "keys-only": keys_only, "first-steps": first_steps, "paper-and-contrast": paper_and_contrast,
     "layout": layout, "zoom": zoom, "language-of-texts": language_of_texts, "guide": guide, "links": links,
 }
@@ -1446,7 +1515,7 @@ def fingerprint():
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="Browser acceptance of the page. DIGIT_LAB_URL is the address of the lab, DIGIT_LAB_OLD_URL is a lab of version 1.1.0.")
+    parser = argparse.ArgumentParser(description="Browser acceptance of the page. DIGIT_LAB_URL is the address of the lab, by default http://127.0.0.1:4173/, DIGIT_LAB_OLD_URL is a lab of version 1.1.0, by default http://127.0.0.1:4214/.")
     parser.add_argument("--only", help="names of the scenarios, separated by commas: " + ", ".join(SCENARIOS))
     parser.add_argument("--out", help="folder for the report and the pictures of failures (default: a new temporary one)")
     options = parser.parse_args()

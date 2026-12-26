@@ -131,11 +131,12 @@ test('an epoch with no right answer at all stays in the history', () => {
   assert.deepEqual(cleanHistory([nothing], 80), [nothing]);
 });
 
-test('saved history keeps rising epoch numbers only', () => {
-  const epochs = (...numbers) => cleanHistory(numbers.map((epoch) => ({ ...row, epoch })), 80).map((entry) => entry.epoch);
-  assert.deepEqual(epochs(80, 81), [80], 'an epoch has at least one step');
-  assert.deepEqual(epochs(0, 1, 1, 3, 2, 4, 4.5, '5'), [1, 3, 4]);
-  assert.deepEqual(epochs(-1, 41, 42), [41, 42]);
+test('saved history keeps the rows where epochs and steps rise together', () => {
+  const kept = (...pairs) => cleanHistory(pairs.map(([epoch, steps]) => ({ ...row, epoch, steps })), 240).map(({ epoch, steps }) => [epoch, steps]);
+  assert.deepEqual(kept([0, 10], [1, 80], [1, 90], [3, 100], [2, 110], [4, 120], [4.5, 130], ['5', 140]), [[1, 80], [3, 100], [4, 120]]);
+  assert.deepEqual(kept([-1, 10], [41, 41], [42, 42]), [[41, 41], [42, 42]], 'an epoch has at least one step');
+  assert.deepEqual(kept([81, 80], [80, 80], [82, 81], [82, 82]), [[80, 80], [82, 82]]);
+  assert.deepEqual(kept([1, 160], [2, 80], [2, 160], [240, 240]), [[1, 160]], 'steps never go back, and eighty of them are not 239 epochs');
 });
 
 test('saved history accepts the names of the second network in 1.x and drops unknown fields', () => {

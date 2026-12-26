@@ -1090,7 +1090,7 @@ class Arguments(argparse.ArgumentParser):
 
 
 def main():
-    parser = Arguments(description='Acceptance checks of the lab in a browser')
+    parser = Arguments(description='Acceptance checks of the lab in a browser. DIGIT_LAB_URL is the address of the lab, by default http://127.0.0.1:4173/.')
     parser.add_argument('--stage', choices=['state', 'demo', 'all'], default='state')
     parser.add_argument('--only', help='run only the groups with this text in the name')
     parser.add_argument('--lang', choices=['en', 'ru', 'both'], default='both')
