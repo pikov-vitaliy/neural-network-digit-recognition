@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+{{>head}}  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#lab">{{nav.skip}}</a>
+  <div class="page">
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 5 7" aria-hidden="true"><path d="M0 0h5v1H1v1h3v1h1v3H4v1H1V6H0V5h1v1h3V3H0z"/></svg>
+      <h1>{{page.heading}}</h1>
+    </div>
+    <nav class="tabs" aria-label="{{nav.networks}}">
+      <button type="button" id="tab-mlp" aria-current="true">{{nav.mlp}}</button>
+      <button type="button" id="tab-cnn" aria-current="false">{{nav.cnn}}</button>
+    </nav>
+    <div class="top-tools">
+      <a class="quiet wide-only" href="{{guide}}" target="_blank" rel="noopener">{{nav.guide}}</a>
+      <button type="button" class="quiet wide-only" id="plan-open">{{nav.plan}}</button>
+      <button type="button" class="quiet wide-only" id="large" aria-pressed="false" title="{{nav.largeHint}}">{{nav.large}}</button>
+      <a class="quiet" id="language" href="{{otherPath}}" lang="{{otherLang}}" hreflang="{{otherLang}}" aria-label="{{nav.otherLanguage}}"><span class="long">{{nav.otherLanguage}}</span><span class="short">{{nav.otherShort}}</span></a>
+      <button type="button" class="icon" id="theme" aria-label="{{nav.theme}}">
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <noscript><p class="noscript">{{page.noscript}}</p></noscript>
+
+  <main id="lab" class="lab" tabindex="-1">
+    <section class="area-input" id="sheet" aria-labelledby="sheet-title">
+      <div class="head">
+        <div><h2 id="sheet-title">{{sheet.title}}</h2><p class="note" id="sheet-note"></p></div>
+        <div class="tools">
+          <button type="button" class="icon" id="undo" aria-label="{{sheet.undo}}" title="{{sheet.undo}}" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/></svg></button>
+          <button type="button" class="icon" id="clear" aria-label="{{sheet.clear}}" title="{{sheet.clear}}" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+        </div>
+      </div>
+      <canvas class="pad" id="pad" role="application" tabindex="0" aria-label="{{sheet.pad}}"></canvas>
+      <div class="quick" id="quick-digits" role="group" aria-label="{{sheet.examples}}"></div>
+      <div class="actions">
+        <button type="button" class="link" id="gallery-open" disabled>{{sheet.all}}</button>
+        <label class="link upload"><input class="unseen" type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"><span>{{sheet.upload}}</span></label>
+      </div>
+      <div class="actions">
+        <label class="check"><input type="checkbox" id="live" checked><span>{{sheet.live}}</span></label>
+        <button type="button" class="button" id="recognize" hidden>{{sheet.recognize}}</button>
+      </div>
+    </section>
+
+    <section class="area-answer" id="answer" tabindex="-1" aria-labelledby="answer-title">
+      <div class="verdict">
+        <svg class="pixel-digit" id="answer-digit" aria-hidden="true"></svg>
+        <div>
+          <h2 id="answer-title">{{answer.title}}</h2>
+          <p class="answer-line" id="answer-line"></p>
+          <p id="answer-share"></p>
+          <p class="note" id="answer-note"></p>
+          <button type="button" class="link" id="answer-train" hidden>{{answer.train}}</button>
+        </div>
+      </div>
+      <ul class="rows" id="answer-rows" aria-label="{{answer.rows}}"></ul>
+      <p class="note" id="second-opinion"></p>
+    </section>
+
+    <section class="area-teach" aria-labelledby="teach-title">
+      <h2 id="teach-title">{{teach.title}}</h2>
+      <p id="teach-lead"></p>
+      <div class="choices" id="teach-digits" role="radiogroup" aria-labelledby="teach-lead"></div>
+      <div class="actions">
+        <button type="button" class="button primary" id="teach-step" disabled></button>
+        <button type="button" class="button" id="teach-walk" disabled>{{teach.walk}}</button>
+        <button type="button" class="link" id="teach-weight" disabled hidden>{{teach.weight}}</button>
+      </div>
+      <p class="note" id="teach-note"></p>
+    </section>
+
+    <section class="area-train" aria-labelledby="train-title">
+      <div class="head">
+        <h2 id="train-title">{{train.title}}</h2>
+        <label class="check"><input type="checkbox" id="frozen"><span>{{train.freeze}}</span></label>
+      </div>
+      <button type="button" class="button primary" id="train-all" disabled></button>
+      <ol class="epochs" id="epochs" aria-hidden="true"></ol>
+      <p class="note" id="train-state"></p>
+      <dl class="numbers">
+        <div><dt>{{train.loss}}</dt><dd id="loss-value">–</dd></div>
+        <div><dt><i class="key"></i>{{train.known}}</dt><dd id="train-accuracy">–</dd></div>
+        <div><dt><i class="key held"></i>{{train.held}}</dt><dd id="validation-accuracy">–</dd></div>
+      </dl>
+    </section>
+
+    <section class="area-graph" aria-labelledby="graph-title">
+      <div class="head">
+        <h2 id="graph-title">{{graph.title}}</h2>
+        <div class="tools">
+          <div class="switch" role="group" aria-label="{{graph.links}}" data-kind="mlp">
+            <button type="button" id="show-path" aria-pressed="true">{{graph.path}}</button><button type="button" id="show-all" aria-pressed="false">{{graph.all}}</button>
+          </div>
+          <button type="button" class="quiet" id="motion" disabled></button>
+          <select id="speed" aria-label="{{graph.pace}}" title="{{graph.pace}}"><option value="0.5">{{graph.half}}</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        </div>
+      </div>
+      <div class="stage" data-kind="mlp">
+        <canvas id="network-canvas" role="img" aria-label="{{graph.mlpLabel}}"></canvas>
+        <div class="loupe" id="loupe" hidden><p class="strong"></p><canvas aria-hidden="true"></canvas><p class="mono"></p><p class="note">{{graph.loupe}}</p></div>
+      </div>
+      <div class="stage" data-kind="cnn" hidden>
+        <div class="stages" id="cnn-stages" role="group" aria-label="{{graph.stages}}">
+          <button type="button" data-stage="input" aria-pressed="false">{{stage.input}}<small>16 × 16</small></button>
+          <button type="button" data-stage="conv1" aria-pressed="false" title="{{stage.conv1}}"><span class="full">{{stage.conv1}}</span><span class="brief">{{stage.conv1Short}}</span><small>16 × 16 × 8</small></button>
+          <button type="button" data-stage="pool1" aria-pressed="false" title="{{stage.pool1}}"><span class="full">{{stage.pool1}}</span><span class="brief">{{stage.pool1Short}}</span><small>8 × 8 × 8</small></button>
+          <button type="button" data-stage="conv2" aria-pressed="false" title="{{stage.conv2}}"><span class="full">{{stage.conv2}}</span><span class="brief">{{stage.conv2Short}}</span><small>8 × 8 × 16</small></button>
+          <button type="button" data-stage="pool2" aria-pressed="false" title="{{stage.pool2}}"><span class="full">{{stage.pool2}}</span><span class="brief">{{stage.pool2Short}}</span><small>4 × 4 × 16</small></button>
+          <button type="button" data-stage="flat" aria-pressed="false" title="{{stage.flat}}"><span class="full">{{stage.flat}}</span><span class="brief">{{stage.flatShort}}</span><small>256</small></button>
+          <button type="button" data-stage="output" aria-pressed="false">{{stage.output}}<small>10</small></button>
+        </div>
+        <canvas id="cnn-canvas" role="img" aria-label="{{graph.cnnLabel}}"></canvas>
+      </div>
+      <p class="note" id="motion-note" hidden></p>
+      <p class="note" id="cnn-caption" data-kind="cnn" hidden></p>
+      <div class="actions picked">
+        <p class="note" id="neuron-line" data-kind="mlp"></p>
+        <button type="button" class="link" id="number-open">{{graph.sum}}</button>
+      </div>
+    </section>
+
+    <section class="area-note">
+      <p class="note" data-kind="mlp">{{graph.note}}</p>
+      <p class="note" data-kind="cnn" hidden>{{graph.cnnNote}}</p>
+    </section>
+
+    <section class="area-number" id="number" tabindex="-1" aria-labelledby="number-title">
+      <div class="head">
+        <h2 id="number-title">{{number.title}}</h2>
+        <select id="neuron-picker" aria-label="{{number.pick}}" data-kind="mlp"></select>
+      </div>
+      <div data-kind="mlp">
+        <p class="note" id="neuron-empty">{{number.empty}}</p>
+        <div class="neuron" id="neuron-body" hidden>
+          <figure>
+            <canvas id="neuron-map" aria-hidden="true"></canvas>
+            <div class="switch" role="group" aria-label="{{number.values}}">
+              <button type="button" id="values-addend" aria-pressed="true">w × a</button><button type="button" id="values-weight" aria-pressed="false">w</button>
+            </div>
+            <figcaption class="note" id="neuron-map-note"></figcaption>
+          </figure>
+          <div>
+            <div id="neuron-sum"></div>
+            <p class="note">{{number.rounded}}</p>
+            <div class="actions">
+              <button type="button" class="link" id="neuron-all"></button>
+              <button type="button" class="link" id="follow" hidden>{{number.follow}}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-kind="cnn" hidden>
+        <p class="note" id="cnn-empty">{{number.empty}}</p>
+        <div id="cnn-body" hidden>
+          <div class="fields" id="cnn-fields"></div>
+          <p class="note" id="cnn-lead"></p>
+          <div id="cnn-calculation"></div>
+          <div id="cnn-sum"></div>
+          <div id="cnn-score"></div>
+          <p class="note" id="cnn-rounded"></p>
+          <button type="button" class="link" id="cnn-all"></button>
+          <div class="change" id="cnn-change" tabindex="-1" hidden>
+            <h3>{{change.title}}</h3>
+            <p id="cnn-change-name"></p>
+            <p class="mono" id="cnn-change-formula"></p>
+            <p class="note" id="cnn-change-note"></p>
+            <button type="button" class="link" id="cnn-contributions">{{change.all}}</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="area-log" aria-labelledby="log-title">
+      <div class="head">
+        <h2 id="log-title">{{log.title}}</h2>
+        <div class="tools">
+          <button type="button" class="button" id="export-model">{{log.export}}</button>
+          <button type="button" class="button" id="import-model">{{log.import}}</button>
+          <input type="file" id="model-file" accept="application/json,.json" hidden>
+          <button type="button" class="button" id="reset-model">{{log.reset}}</button>
+        </div>
+      </div>
+      <div class="warning" id="save-note" hidden>
+        <p id="save-reason"></p>
+        <div class="tools" id="save-choice">
+          <button type="button" class="button" id="save-mine">{{save.mine}}</button>
+          <button type="button" class="button" id="save-other">{{save.other}}</button>
+        </div>
+      </div>
+      <p class="note" id="log-empty">{{log.empty}}</p>
+      <div class="log-body">
+        <div class="charts" id="log-charts" hidden>
+          <figure><figcaption>{{log.lossTitle}}</figcaption><div class="chart-host" id="loss-chart"></div></figure>
+          <figure><figcaption>{{log.accuracyTitle}}</figcaption><div class="chart-host" id="accuracy-chart"></div></figure>
+        </div>
+        <div id="misses-block" hidden>
+          <h3 id="misses-title"></h3>
+          <ul class="misses" id="misses"></ul>
+        </div>
+      </div>
+      <details id="history-details" hidden>
+        <summary>{{log.table}}</summary>
+        <div class="scroll"><table class="data"><caption class="unseen">{{log.table}}</caption><thead><tr><th scope="col">{{log.epoch}}</th><th scope="col">{{log.steps}}</th><th scope="col">{{train.loss}}</th><th scope="col">{{train.known}}</th><th scope="col">{{train.held}}</th></tr></thead><tbody id="history-body"></tbody></table></div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="bottom">
+    <p>{{footer.local}}</p>
+    <p><a href="{{guide}}" target="_blank" rel="noopener">{{nav.guide}}</a> <a href="https://github.com/pikov-vitaliy/neural-network-digit-recognition#readme" target="_blank" rel="noopener">{{footer.source}}</a> <a class="brand-back" href="https://pikov.expert/">{{footer.courses}}</a></p>
+  </footer>
+  </div>
+
+  <dialog id="gallery-dialog" class="wide" aria-labelledby="gallery-title">
+    <div class="sheet-of-paper">
+      <div class="head">
+        <h2 id="gallery-title">{{gallery.title}}</h2>
+        <div class="tools">
+          <label class="check">{{gallery.show}} <select id="gallery-filter"><option value="all">{{gallery.everything}}</option><option value="train">{{gallery.training}}</option><option value="validation">{{gallery.held}}</option></select></label>
+          <button type="button" class="icon" data-close aria-label="{{dialog.close}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+        </div>
+      </div>
+      <p class="note">{{gallery.note}}</p>
+      <ul class="gallery" id="gallery-grid"></ul>
+    </div>
+  </dialog>
+
+  <dialog id="teacher-dialog" class="wide" aria-labelledby="teacher-title">
+    <div class="sheet-of-paper">
+      <div class="head">
+        <h2 id="teacher-title">{{teacher.title}}</h2>
+        <button type="button" class="icon" data-close aria-label="{{dialog.close}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      </div>
+      <p id="teacher-lead"></p>
+      <ol class="steps" id="teacher-stages">
+        <li><button type="button"><span>{{teacher.input}}</span></button></li><li><button type="button"><span>{{teacher.sum}}</span></button></li><li><button type="button"><span>{{teacher.activation}}</span></button></li><li><button type="button"><span>{{teacher.loss}}</span></button></li><li><button type="button"><span>{{teacher.gradient}}</span></button></li><li><button type="button"><span>{{teacher.weight}}</span></button></li>
+      </ol>
+      <div class="step-body" aria-live="polite">
+        <h3 id="teacher-stage-title"></h3>
+        <p id="teacher-explanation"></p>
+        <p class="formula" id="teacher-formula"></p>
+        <canvas id="teacher-input" width="16" height="16" aria-hidden="true"></canvas>
+      </div>
+      <dl class="numbers five">
+        <div><dt>{{teacher.old}}</dt><dd id="teacher-old">–</dd></div>
+        <div><dt>{{teacher.gradientName}}</dt><dd id="teacher-gradient">–</dd></div>
+        <div><dt>{{teacher.rate}}</dt><dd id="teacher-rate">–</dd></div>
+        <div><dt>{{teacher.delta}}</dt><dd id="teacher-delta">–</dd></div>
+        <div><dt>{{teacher.new}}</dt><dd id="teacher-new">–</dd></div>
+      </dl>
+      <p class="note">{{teacher.note}}</p>
+      <div class="actions">
+        <button type="button" class="button" id="teacher-previous">{{teacher.back}}</button>
+        <button type="button" class="button" id="teacher-next" autofocus>{{teacher.next}}</button>
+        <button type="button" class="button" id="teacher-play"></button>
+        <button type="button" class="button primary" id="teacher-apply" disabled>{{teacher.apply}}</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="table-dialog" class="wide" aria-labelledby="table-title">
+    <div class="sheet-of-paper">
+      <div class="head">
+        <h2 id="table-title"></h2>
+        <button type="button" class="icon" data-close aria-label="{{dialog.close}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      </div>
+      <p class="note" id="table-lead"></p>
+      <div class="scroll tall" id="table-scroll" tabindex="0" role="region" aria-labelledby="table-title"><table class="data"><thead id="table-head"></thead><tbody id="table-body"></tbody></table></div>
+    </div>
+  </dialog>
+
+  <dialog id="plan-dialog" class="wide" aria-labelledby="plan-title">
+    <div class="sheet-of-paper">
+      <div class="head">
+        <h2 id="plan-title">{{plan.title}}</h2>
+        <button type="button" class="icon" data-close aria-label="{{dialog.close}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      </div>
+      <ol class="plan">
+        <li><strong>{{plan.draw}}</strong> {{plan.drawText}}</li>
+        <li><strong>{{plan.guess}}</strong> {{plan.guessText}}</li>
+        <li><strong>{{plan.step}}</strong> {{plan.stepText}}</li>
+        <li><strong>{{plan.walk}}</strong> {{plan.walkText}}</li>
+        <li><strong>{{plan.epochs}}</strong> {{plan.epochsText}}</li>
+        <li><strong>{{plan.number}}</strong> {{plan.numberText}}</li>
+        <li><strong>{{plan.cnn}}</strong> {{plan.cnnText}}</li>
+      </ol>
+      <p class="formula">w ← w − η × ∂L/∂w</p>
+      <p class="note">{{plan.rates}}</p>
+      <p><a href="{{guide}}" target="_blank" rel="noopener">{{plan.guide}}</a></p>
+    </div>
+  </dialog>
+
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <div class="sheet-of-paper">
+      <h2 id="reset-title">{{reset.title}}</h2>
+      <p data-kind="mlp">{{reset.mlp}}</p>
+      <p data-kind="cnn" hidden>{{reset.cnn}}</p>
+      <div class="actions">
+        <button type="button" class="button" data-close autofocus>{{dialog.cancel}}</button>
+        <button type="button" class="button primary" id="reset-go">{{reset.go}}</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="leave-dialog" aria-labelledby="leave-title">
+    <div class="sheet-of-paper">
+      <h2 id="leave-title">{{leave.title}}</h2>
+      <p>{{leave.text}}</p>
+      <ul class="lost">
+        <li class="actions" id="leave-mlp"><span id="leave-mlp-name"></span><button type="button" class="button" data-export="mlp" aria-describedby="leave-mlp-name">{{log.export}}</button></li>
+        <li class="actions" id="leave-cnn"><span id="leave-cnn-name"></span><button type="button" class="button" data-export="cnn" aria-describedby="leave-cnn-name">{{log.export}}</button></li>
+        <li id="leave-sheet">{{leave.sheet}}</li>
+      </ul>
+      <p class="note" id="leave-hint">{{leave.hint}}</p>
+      <div class="actions">
+        <button type="button" class="button primary" data-close autofocus>{{leave.stay}}</button>
+        <button type="button" class="button" id="leave-go">{{leave.go}}</button>
+      </div>
+    </div>
+  </dialog>
+
+  <button type="button" class="peek" id="peek" hidden></button>
+  <div class="notice" id="notice" role="alert" hidden><p id="notice-text"></p><button type="button" class="icon" id="notice-close" aria-label="{{dialog.close}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <p class="unseen" id="announcer" aria-live="polite"></p>
+</body>
+</html>

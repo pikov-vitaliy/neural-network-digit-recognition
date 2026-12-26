@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { deflateSync } from 'node:zlib';
 import { dilatePixels, generateDataset } from '../scripts/generate-samples.js';
 import { encodePng } from '../src/shared/png.js';
+import { readPng } from './support/read-png.js';
 
 const dataset = generateDataset();
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -24,9 +26,51 @@ test('dataset contains exactly 100 deterministic samples, ten for every digit', 
     assert.match(sample.file, /^samples\/digit-[0-9]-[0-9]{2}\.png$/);
   }
   const manifest = JSON.parse(await readFile(new URL('../public/samples/manifest.json', import.meta.url), 'utf8'));
-  assert.equal(manifest.imageSize, 16);
+  assert.deepEqual([Object.keys(manifest), manifest.imageSize, manifest.seed], [['imageSize', 'seed', 'samples'], 16, 20261114]);
   assert.equal(manifest.samples.length, 100);
-  assert.equal(manifest.samples[0].pixels, Buffer.from(dataset[0].pixels).toString('base64'));
+  manifest.samples.forEach((sample, index) => {
+    assert.deepEqual(sample, { ...dataset[index], pixels: Buffer.from(dataset[index].pixels).toString('base64') });
+  });
+  for (const field of ['id', 'file']) assert.equal(new Set(manifest.samples.map((sample) => sample[field])).size, 100, field);
+});
+
+test('every picture in the folder shows the pixels of its example', async () => {
+  const names = (await readdir(new URL('../public/samples/', import.meta.url))).filter((name) => name.endsWith('.png'));
+  assert.deepEqual(names.map((name) => `samples/${name}`).sort(), dataset.map((sample) => sample.file).sort());
+  for (const sample of dataset) {
+    const stored = readPng(await readFile(new URL(`../public/${sample.file}`, import.meta.url)));
+    assert.deepEqual([stored.width, stored.height], [16, 16], sample.file);
+    assert.deepEqual(stored.pixels, sample.pixels, sample.file);
+  }
+});
+
+test('the reader of pictures knows every filter of a PNG line', () => {
+  // The same line 10 20 60 five times over, written by hand with each filter of the specification.
+  const lines = [
+    [0, 10, 20, 60],
+    [1, 10, 10, 40],
+    [2, 0, 0, 0],
+    [3, 5, 5, 20],
+    [4, 0, 0, 0],
+    // 4 200 0 below 10 20 60: the differences go through 256; the guess is the upper value, the corner and the left one.
+    [4, 250, 190, 56],
+  ];
+  const part = (type, body) => {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(body.length);
+    return [length, Buffer.from(type), body, Buffer.alloc(4)];
+  };
+  const picture = (header, data) => Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), ...part('IHDR', header),
+    ...part('IDAT', data.subarray(0, 5)), ...part('IDAT', data.subarray(5)), ...part('IEND', Buffer.alloc(0))]);
+  const header = Buffer.from([0, 0, 0, 3, 0, 0, 0, 6, 8, 0, 0, 0, 0]);
+  const { width, height, pixels } = readPng(picture(header, deflateSync(Buffer.from(lines.flat()))));
+  assert.deepEqual([width, height], [3, 6]);
+  assert.deepEqual(Array.from(pixels), [...Array(5).fill([10, 20, 60]).flat(), 4, 200, 0]);
+
+  const coloured = Buffer.from(header);
+  coloured[9] = 2;
+  assert.throws(() => readPng(picture(coloured, deflateSync(Buffer.from(lines.flat())))), /Another kind of PNG/);
+  assert.throws(() => readPng(picture(header, deflateSync(Buffer.from(lines.flat().slice(1))))), /23 bytes instead of 24/);
 });
 
 test('thickness expands bright glyph marks without changing dimensions', () => {

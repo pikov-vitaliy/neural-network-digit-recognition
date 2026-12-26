@@ -1,7 +1,7 @@
 {
   "name": "neural-network-digit-recognition",
-  "version": "1.1.0",
-  "description": "Учебная лаборатория MLP и CNN для курса «Искусственный интеллект для инженеров»",
+  "version": "2.0.0",
+  "description": "Draw a digit and watch two small neural networks read it. Train them in the browser, follow one training step in numbers and open any neuron. English and Russian, no dependencies.",
   "type": "module",
   "bin": {
     "neural-network-digit-recognition": "bin/digit-lab.js"
@@ -9,15 +9,17 @@
   "scripts": {
     "start": "node bin/digit-lab.js",
     "generate": "node scripts/generate-samples.js",
+    "build:pages": "node scripts/build-pages.js",
     "test": "node scripts/run-tests.js",
     "build:site": "node scripts/build-site.js"
   },
   "files": [
     "bin/",
     "public/",
-    "src/",
-    "docs/screenshots/",
+    "src/*.js",
+    "src/shared/",
     "README.md",
+    "README.ru.md",
     "CHANGELOG.md",
     "LICENSE"
   ],
@@ -26,10 +28,15 @@
   },
   "keywords": [
     "neural-network",
-    "education",
-    "digits",
+    "convolutional-neural-network",
+    "backpropagation",
+    "handwritten-digits",
+    "digit-recognition",
     "visualization",
-    "russian"
+    "education",
+    "teaching",
+    "machine-learning",
+    "no-dependencies"
   ],
   "license": "MIT",
   "repository": {

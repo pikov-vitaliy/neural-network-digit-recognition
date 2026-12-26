@@ -1,162 +1,125 @@
-# Цифра. Слой за слоем
+# Digit, layer by layer
 
-Учебная лаборатория для курса **«Искусственный интеллект для инженеров»** с двумя примерами: полносвязной сетью (MLP) и свёрточной сетью (CNN). Слева общий рисунок 16×16, в центре расчёт выбранной сети, справа ответы `1, 2, 3, 4, 5, 6, 7, 8, 9, 0`. Прогноз и обучение вычисляются в браузере; показанные веса и активации берутся из расчёта.
+English · [Русский](README.ru.md)
 
-Кнопки «1. Полносвязная сеть» и «2. Свёрточная сеть» переключают пример, сохраняя рисунок. У каждой сети свои веса, шаги обучения, история, сохранение и режим. Можно сравнить два ответа на один вход.
+[![npm](https://img.shields.io/npm/v/neural-network-digit-recognition.svg)](https://www.npmjs.com/package/neural-network-digit-recognition)
+[![CI](https://github.com/pikov-vitaliy/neural-network-digit-recognition/actions/workflows/ci.yml/badge.svg)](https://github.com/pikov-vitaliy/neural-network-digit-recognition/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Полносвязная сеть: граф связей, активации и выходы.
+Draw a digit, and two small neural networks read it while you watch. Open any neuron and check its number on paper, follow one training step in numbers, or train a network on 80 examples and watch it make fewer mistakes.
 
-![Полносвязная сеть и общий рисунок 16×16](docs/screenshots/mlp.png)
+Try it in the browser: https://neural-network-digit-recognition.pikov.expert/
 
-Свёрточная сеть: карты признаков и вычисление выбранного окна.
+![The fully connected network reads a drawn digit](docs/screenshots/mlp.png)
 
-![Свёрточная сеть и разбор её вычислений](docs/screenshots/cnn.png)
+The lab was made for a course on artificial intelligence for engineers. It has no dependencies, there is nothing to build before the start, and it needs no internet once it is on your computer.
 
-## Онлайн-версия и руководство преподавателя
+- [Guide](docs/student-guide.md): what is on the page, the first ten minutes, eight experiments, a glossary.
+- [For teachers](docs/teacher-guide.md): how to prepare, a plan for 25–30 minutes, questions students ask.
+- [Changes](CHANGELOG.md)
 
-Открыть без установки: **https://neural-network-digit-recognition.pikov.expert/** – та же лаборатория: сеть считается в браузере, рисунки и обученная модель на сервер не отправляются. Онлайн-версия, как и весь сайт pikov.expert, считает посещения и переходы по ссылкам Яндекс Метрикой; Вебвизор и карта кликов отключены. В версиях `npx` и `npm start` счётчика нет.
+## Run it on your computer
 
-**Слушателям** – [инструкция простым языком](docs/student-guide.md): что на экране, первые шаги, как устроены обе сети, опыты для самопроверки и словарик. Онлайн та же инструкция – https://neural-network-digit-recognition.pikov.expert/guide.html и кнопка «Инструкция» вверху лаборатории. Страница собирается из Markdown: `python scripts/build-guide.py` (нужен пакет `markdown`), проверка актуальности – `python scripts/build-guide.py --check`.
-
-Подготовка к занятию, сценарий на 25–30 минут, ответы на частые вопросы студентов и что делать при сбоях – в [руководстве преподавателя](docs/teacher-guide.md). Для проектора нажмите «Крупно» вверху: интерфейс увеличится, выбор запомнится в браузере.
-
-Статическая версия для любого веб-сервера собирается командой `npm run build:site` (результат – `dist/site/`, приложение должно лежать в корне домена).
-
-## Установка
-
-Нужен Node.js 20 или новее. Для нового компьютера выбирайте поддерживаемую LTS-версию с [официального сайта Node.js](https://nodejs.org/en/download).
-
-На Windows Node.js ставится одной командой в PowerShell:
+You need [Node.js](https://nodejs.org/) 20 or newer. On Windows one PowerShell command installs it:
 
 ```powershell
 winget install OpenJS.NodeJS.LTS
 ```
 
-Если Windows спросит разрешение на изменения, ответьте «Да». После установки закройте окно терминала и откройте новое, иначе команды `node` и `npm` не найдутся. Проверка: `node -v`. Если winget на компьютере отключён, скачайте установщик LTS с [официального сайта Node.js](https://nodejs.org/en/download) и пройдите его с настройками по умолчанию.
+Answer Yes if Windows asks for permission, then close the terminal and open a new one. `node -v` prints the version. Without winget, take the LTS installer from [nodejs.org](https://nodejs.org/).
 
-Исходники: [pikov-vitaliy/neural-network-digit-recognition](https://github.com/pikov-vitaliy/neural-network-digit-recognition). Запуск версии 1.1.0 из npm одной командой:
+Start the lab from npm:
 
 ```powershell
-npx -y neural-network-digit-recognition@1.1.0
+npx -y neural-network-digit-recognition@2.0.0
 ```
 
-Альтернатива из публичного GitHub-репозитория по тегу `v1.1.0`:
+The browser opens by itself. Press Ctrl+C in the terminal to stop the lab: closing the tab does not stop it.
+
+| Option | What it does |
+|---|---|
+| `--lang en`, `--lang ru` | Open the English or the Russian page. Without it the page opens in the language you last chose there, or in English the first time |
+| `--port N` | The first port to try, 4173 by default. If it is taken, the next ones are tried, ten in all. `--port 0` takes any free port |
+| `--no-open` | Start without opening a browser |
+| `--version`, `--help` | Print the version or the options |
+
+The server accepts connections only from this computer, at `127.0.0.1`.
+
+The same version straight from GitHub (needs Git):
 
 ```powershell
-npx -y github:pikov-vitaliy/neural-network-digit-recognition#v1.1.0
+npx -y github:pikov-vitaliy/neural-network-digit-recognition#v2.0.0
 ```
 
-Вторая команда получает пакет **из GitHub**, а не из npm registry; для неё дополнительно нужен Git. Для курса используйте согласованную фиксированную версию. Первый запуск требует доступа к источнику, затем изображения и расчёт сети находятся локально.
-
-Локальный архив создаётся командой `npm pack`. После передачи архива студенту:
+For a computer without internet, make an archive with `npm pack neural-network-digit-recognition@2.0.0`, copy it to that computer and start the lab from the folder it is in:
 
 ```powershell
-npx --yes --offline --package=./neural-network-digit-recognition-1.1.0.tgz neural-network-digit-recognition
+npx --yes --offline --package=./neural-network-digit-recognition-2.0.0.tgz neural-network-digit-recognition
 ```
 
-## Запуск из исходников
+## The two networks
 
-Нужен браузер с Canvas. Обязательных npm-зависимостей и сборки нет. В PowerShell, открытом в папке проекта:
+![The convolutional network: feature maps and the calculation of one window](docs/screenshots/cnn.png)
+
+| | Fully connected | Convolutional |
+|---|---|---|
+| Layers | 256 inputs, 16 and 12 sigmoid neurons, 10 softmax outputs | 16×16 input, 8 filters 3×3 with ReLU, max pooling, 16 filters 3×3 with ReLU, max pooling, 10 softmax outputs |
+| Parameters | 4,446: 4,408 weights and 38 biases | 3,818: 3,784 weights and 34 biases |
+| Learning rate | 0.35 for one step, 0.3 for the epochs | 0.03 |
+| Accuracy after 12 epochs, 80 training examples | 90% | 100% |
+| Accuracy after 12 epochs, 20 held-out examples | 75% (15 of 20) | 100% (20 of 20) |
+| Loss on the training examples | 0.256554 | 0.004967 |
+
+The last three rows are the result of **Reset** and one run of **Train: 12 epochs**, 960 steps. The starting weights and the order of the examples are fixed, so you will get the same numbers.
+
+Both networks learn by backpropagation, one example at a time. The loss is cross-entropy, calculated from the logits, the sums before softmax. The code is plain JavaScript: [fully connected](src/shared/neural-network.js), [convolutional](src/shared/cnn-network.js).
+
+The examples are 100 pictures of 16×16 made by a program: ten variants of each digit in two shapes, with different shifts, slants, stroke thickness and noise. No external data set is used.
+
+Two things to keep in mind:
+
+- The set is tiny, and the learning rate of the convolutional network was chosen with the held-out examples in view. The table compares two networks on this set. It does not say how well they read handwriting.
+- Softmax shares 100% between the ten digits the network knows. If you draw a letter, the answer is still a digit, sometimes with high confidence.
+
+## Your drawings and models
+
+Everything is calculated in the browser. Drawings, pictures and models are not sent anywhere.
+
+The browser keeps a trained network for one address only, including the port. On another port or in another browser it will not be there: move it with **Export model** and **Import model**. Networks trained in versions 1.x open in 2.0.
+
+The online version counts visits and clicks on links with Yandex Metrica, like the rest of pikov.expert. Session recording and the click map are off. The copy on your computer has no counter.
+
+## Development
 
 ```powershell
+git clone https://github.com/pikov-vitaliy/neural-network-digit-recognition.git
+cd neural-network-digit-recognition
 npm start
-```
-
-Браузер открывается автоматически. Сервер слушает только `127.0.0.1`; начальный порт 4173. При занятости проверяется до десяти последовательных портов в пределах 0–65535. **Остановка: Ctrl+C в том же терминале.** Закрытие вкладки не останавливает сервер.
-
-```powershell
-npm start -- --no-open --port 0
-```
-
-`--port 0` выбирает свободный системный порт. `--no-open` и непустая переменная `CI` отключают открытие браузера. Также доступны `--port N`, `--port=N`, `--help`, `--version`. Подкоманда `web` не нужна.
-
-## Нарисовать, распознать, исправить
-
-1. Выберите пример MLP или CNN. В режиме **«Обучение»** выберите «Нарисовать», изобразите цифру и нажмите «Распознать цифру».
-2. Если ответ верен, нажмите «Верно, обучить на цифре N»: эта кнопка сама подтверждает один шаг обучения, без дополнительного диалога. Если ответ неверен, выберите правильную цифру справа; в MLP можно также выбрать выходной нейрон. Список «Правильный ответ» остаётся альтернативой.
-3. При исправлении ответа проверьте целевую цифру в диалоге и нажмите «Да, обучить» для MLP или «Да, обучить CNN» для CNN. До подтверждения веса не меняются. Одно подтверждение выполняет один шаг; «Отмена» оставляет модель прежней. Рисунок сохраняется.
-4. В MLP кнопка `i` рядом с цифрой открывает параметры нейрона. В CNN выберите этап расчёта и нужный канал или ячейку. Просмотр параметров не обучает сеть.
-
-Смена входа отменяет неподтверждённый ответ. Проверочные встроенные примеры не используются для обучения. В **«Распознавании»** обучающие действия отключены: выбор входа и инспекция не меняют веса.
-
-## Полносвязная сеть на занятии
-
-- **Один пример.** Разбор шага показывает вход, сумму `z`, активацию `a`, loss, градиент и изменение выбранного веса. Этапы можно переключать и останавливать. Таблица сопоставляет `w_old`, `η`, `gradient`, `Δw` и `w_new`. План не изменяет модель до отдельного применения шага.
-- **Анимация.** После распознавания движение повторяет прямой проход текущего входа до смены входа или модели. «Пауза» и «Темп» управляют показом, а не обучением. При `prefers-reduced-motion` сохраняется статическое выделение.
-- **Связи и числа.** «Выбранный расчёт» помогает разобрать вклад, «Полный граф» показывает всю структуру. «Все входящие веса · числа» открывает таблицу выбранного нейрона. Вес `w`, активация `a` и смещение `b` обозначают разные величины.
-- **Эпохи.** «Быстро обучить: 12 эпох» использует 80 обучающих примеров. Ещё 20 отложены от SGD и используются для проверки. История показывает метрики завершённых эпох.
-
-В полносвязной сети участвуют все связи. Выделение сильных вкладов не означает исключение остальных. Анимация сама по себе не меняет веса или вероятности.
-
-## Свёрточная сеть на занятии
-
-CNN показывает, как один фильтр использует одинаковые веса в разных местах картинки. Выберите этап: вход, первая свёртка, первый pooling, вторая свёртка, второй pooling, flatten или выход. Затем выберите канал и позицию. В свёртке видны исходное окно, произведения на веса, сумма со смещением и результат ReLU. Во втором слое расчёт включает все восемь входных каналов. В max pooling видны четыре исходные ячейки и выбранный максимум; в flatten их значения переходят в одномерный вектор.
-
-Числа инспектора относятся к тому же сохранённому прямому проходу, что и карты признаков. Снимок содержит вход, параметры и промежуточные результаты; последующие вычисления не подменяют числа уже показанного прохода. Смена входа, импорт и сброс очищают показанный ответ. Для нового расчёта нажмите «Распознать цифру».
-
-«Обучить CNN: 12 эпох» использует те же 80 обучающих примеров. Кнопка «Остановить обучение» прерывает цикл между шагами. Исправление отдельного ответа требует подтверждения «Да, обучить CNN» и применяет один шаг SGD. Проверочные 20 примеров и режим «Распознавание» веса не меняют.
-
-## Сохранение и изображения
-
-MLP и CNN сохраняют модели и истории в отдельных записях `localStorage`. У MLP доступны «Экспорт», «Импорт» и «Сбросить»; у CNN отдельные «Экспорт CNN», «Импорт CNN» и «Сбросить CNN». Экспорт записывает параметры и число шагов в JSON. Импорт проверяет тип, размеры и числа перед заменой модели; JSON другой архитектуры отклоняется. История эпох после импорта начинается заново.
-
-Сброс требует подтверждения и возвращает случайные веса только выбранной сети. Другая сеть, общий рисунок и экспортированные файлы остаются. Переключение примера также не переносит веса между архитектурами.
-
-Хранилище привязано к адресу **включая порт**. На другом порту, в другом браузере или после очистки его данных сохранение не появится. Для переноса используйте экспорт/импорт.
-
-Загружаются PNG, JPG, WebP, GIF и BMP. Вход приводится к 16×16, светлый фон инвертируется. Для сравнения с галереей используйте PNG из `public/samples/`. Пустое изображение не следует выдавать за распознанную цифру.
-
-## Архитектуры и ограничения
-
-**MLP:** слои 256, 16, 12 и 10 нейронов; 4 408 весов и 38 смещений. Скрытые слои используют sigmoid, выход softmax. `η = 0,35` для одного шага, `η = 0,3` для автоматического цикла.
-
-**CNN:** вход 16×16×1; свёртка 3×3 с 8 фильтрами и ReLU; max pooling 2×2; свёртка 3×3 с 16 фильтрами и ReLU; max pooling 2×2; flatten из 256 значений; 10 выходов softmax. Нулевое дополнение сохраняет размер при свёртке. Всего **3 818 параметров: 3 784 веса и 34 смещения**. `η = 0,03` для одного шага и цикла эпох.
-
-Обе сети обучаются backpropagation и SGD. Cross-entropy вычисляется по логитам. В [ядре CNN](src/shared/cnn-network.js) используется cross-correlation без переворота ядра. [Численные тесты](test/cnn-network.test.js) проверяют окно свёртки, максимум pooling, формы тензоров, градиенты и независимость снимков расчёта.
-
-Генератор с seed `20261114` создаёт 100 детерминированных grayscale PNG 16×16: десять вариантов каждой цифры, два начертания, сдвиги, повороты, различия толщины и шум. Manifest содержит те же исходные пиксели. Набор создан кодом проекта, внешний MNIST в базовом примере не используется.
-
-Контрольные браузерные прогоны после сброса и 12 эпох (960 шагов) на комплектных синтетических данных:
-
-| Модель | Обучение, 80 примеров | Validation, 20 примеров | Loss на обучении |
-| --- | --- | --- | --- |
-| MLP | 90% | 75% (15 из 20) | 0,256554 |
-| CNN | 100% | 100% (20 из 20) | 0,004967 |
-
-Скорость обучения CNN выбрана с учётом validation. Отдельного test-набора нет: эти 20 изображений не дают независимой оценки обобщения. Результаты не гарантируют распознавание произвольного почерка. Точность зависит от архитектуры, начальных весов, числа шагов и порядка примеров. Значения softmax распределяют оценку между известными классами и не доказывают правильность любого ответа.
-
-Вычисления выполняются локально. Node.js обслуживает файлы и запускает генератор/тесты; внешние API, CDN, шрифты и телеметрия приложению не нужны. [План примера CNN](docs/audits/codex/2026-11-14-cnn-example-plan/plan.md) сохранён вместе с историей разработки.
-
-## Проверки и история
-
-Из полного дерева исходников:
-
-```powershell
 npm test
-npm run generate
-npm pack --dry-run
 ```
 
-Тестовый скрипт передаёт `node:test` явные пути файлов из `test/`, без зависимости от раскрытия wildcard конкретной версией Node.js/Windows. Генератор и тесты доступны в Git-репозитории, а npm-пакет содержит файлы для запуска. После изменения генератора проверяйте PNG/manifest вместе с тестами. Перед выпуском нужны реальная установка tarball, запуск из чистого cache, открытие браузера и остановка сервера; одного dry-run недостаточно.
+| Command | What it does |
+|---|---|
+| `npm start -- --port 0` | Start the lab from source, with the same options |
+| `npm test` | Run the tests |
+| `npm run build:pages` | Build the pages of the lab and of the guide in both languages |
+| `npm run build:site` | Build a static copy in `dist/site/` for any web server. It has to be served from the root of a domain |
+| `npm run generate` | Generate the 100 examples again |
 
-- [CHANGELOG](CHANGELOG.md) связывает изменения с AUD-ID и R-ID.
-- [Итоговая проверка двух примеров](docs/audits/codex/2026-11-15-completion/README.md) содержит результаты приёмки и ограничения.
-- [Все аудиты Codex](docs/audits/codex/README.md) сохраняют историю проверок.
-- [Полный аудит](docs/audits/codex/2026-11-14-full-audit/README.md), [требования](docs/audits/codex/2026-11-14-full-audit/requirements.md) и [повторная приёмка](docs/audits/codex/2026-11-14-full-audit/acceptance-checklist.md) описывают исходные замечания и критерии закрытия. Исторический отчёт не утверждает, что исправления уже приняты.
+`src/shared/` holds the networks and the code that prepares the picture, `public/js/` the page scripts, `src/pages/` and `public/js/locales/` the texts, `src/server.js` and `src/cli.js` the local server and the command. The page of the guide is built from `docs/student-guide.md` and `docs/student-guide.ru.md`.
 
-`src/shared/` содержит вычисления, `public/js/` интерфейс, `src/server.js` и `src/cli.js` локальный запуск. Аудиты в `docs/audits/codex/` сохраняются в Git-истории.
+`scripts/verify-lab.py`, `verify-cnn.py` and `verify-page.py` test the page in a real browser. They need Python with Playwright and a running lab, and `verify-page.py` also needs a running lab of version 1.1.0; `--help` prints their options. Records of the earlier audits are in [docs/audits](docs/audits/codex/README.md), in Russian.
 
-## Если запуск не удался
+## If it does not start
 
-| Симптом | Действие |
-| --- | --- |
-| Node.js/npm не найдены | Установите Node.js, откройте новый терминал; проверьте `node --version` и `npm --version`. |
-| PowerShell запрещает npm.ps1/npx.ps1 | Используйте `npm.cmd start` или `npx.cmd` с теми же аргументами. Политику системы менять не требуется. |
-| Порты заняты | Запустите `npm start -- --port 0`; не завершайте чужие процессы. |
-| Браузер не открылся | Откройте адрес из терминала вручную. Сервер продолжает работать. |
-| npm/GitHub возвращает 404 | Проверьте, что выпуск опубликован и имя/тег совпадают с README. |
-| На другом порту пропала модель | Импортируйте экспортированный JSON либо вернитесь на прежний порт. |
+| What you see | What to do |
+|---|---|
+| `node` or `npm` is not found | Install Node.js and open a new terminal |
+| PowerShell refuses to run `npm.ps1` or `npx.ps1` | Write `npm.cmd` or `npx.cmd` instead, with the same options |
+| All ports are taken | Add `--port 0` |
+| The browser did not open | Open the address from the terminal yourself |
+| npm or GitHub returns 404 | Check the name and the version against this page |
 
-## Лицензия
+## Licence
 
-Код и созданные генератором учебные данные распространяются по MIT, см. [LICENSE](LICENSE). Пользовательские загруженные изображения не становятся частью поставки.
+[MIT](LICENSE) for both the code and the 100 examples. The fonts in the package, Golos Text and JetBrains Mono, are under the SIL Open Font License.

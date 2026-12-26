@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+{{>head}}  <link rel="stylesheet" href="/guide.css">
+  <script type="module" src="/js/guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#guide">{{guide.skip}}</a>
+  <div class="page">
+  <header class="top">
+    <a class="brand" href="{{lab}}">
+      <svg class="mark" viewBox="0 0 5 7" aria-hidden="true"><path d="M0 0h5v1H1v1h3v1h1v3H4v1H1V6H0V5h1v1h3V3H0z"/></svg>
+      <span>{{guide.lab}}</span>
+    </a>
+    <div class="top-tools">
+      <a class="quiet" id="language" href="{{otherPath}}" lang="{{otherLang}}" hreflang="{{otherLang}}" aria-label="{{nav.otherLanguage}}"><span class="long">{{nav.otherLanguage}}</span><span class="short">{{nav.otherShort}}</span></a>
+      <button type="button" class="icon" id="theme" aria-label="{{nav.theme}}">
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="guide" id="guide" tabindex="-1">
+    <div class="opening">
+      <h1>{{page.name}}</h1>
+{{{opening}}}
+      <p><a class="button primary" href="{{lab}}">{{guide.open}}</a></p>
+    </div>
+    <nav class="contents" id="contents" aria-labelledby="contents-title">
+      <h2 id="contents-title">{{guide.contents}}</h2>
+      {{{contents}}}
+    </nav>
+    <div class="text">
+{{{body}}}
+    </div>
+  </main>
+
+  <footer class="bottom">
+    <p>{{page.author}}</p>
+    <p><a href="{{teachers}}" target="_blank" rel="noopener">{{guide.teachers}}</a> <a href="https://github.com/pikov-vitaliy/neural-network-digit-recognition#readme" target="_blank" rel="noopener">{{footer.source}}</a> <a class="brand-back" href="https://pikov.expert/">{{footer.courses}}</a></p>
+  </footer>
+  </div>
+  <a class="to-contents" href="#contents">{{guide.contents}}</a>
+</body>
+</html>
